@@ -122,7 +122,7 @@ Section setoids.
 
   Global Instance option_equivalence :
     Equivalence (≡@{A}) → Equivalence (≡@{option A}).
-  Proof. apply _. Qed.
+  Proof. apply option_Forall2_equiv. Qed.
   Global Instance Some_proper : Proper ((≡) ==> (≡@{option A})) Some.
   Proof. by constructor. Qed.
   Global Instance Some_equiv_inj : Inj (≡) (≡@{option A}) Some.

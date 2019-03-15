@@ -40,9 +40,9 @@ Lemma scons_equiv s1 s2 : shead s1 = shead s2 → stail s1 ≡ stail s2 → s1 �
 Proof. by constructor. Qed.
 Global Instance equal_equivalence : Equivalence (≡@{stream A}).
 Proof.
-  split.
-  - now cofix FIX; intros [??]; constructor.
-  - now cofix FIX; intros ?? [??]; constructor.
+  unfold equiv, stream_equiv. split.
+  - cofix FIX; intros [??]; by constructor.
+  - cofix FIX; intros ?? [??]; by constructor.
   - cofix FIX; intros ??? [??] [??]; constructor; etrans; eauto.
 Qed.
 Global Instance scons_proper x : Proper ((≡) ==> (≡)) (scons x).

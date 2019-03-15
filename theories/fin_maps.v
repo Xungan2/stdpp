@@ -233,7 +233,7 @@ Proof.
 Qed.
 Global Instance map_subseteq_po : PartialOrder (⊆@{M A}).
 Proof.
-  split; [apply _|].
+  split; [apply map_included_preorder, _|].
   intros m1 m2; rewrite !map_subseteq_spec.
   intros; apply map_eq; intros i; apply option_eq; naive_solver.
 Qed.
@@ -1534,8 +1534,10 @@ Qed.
 End union_with.
 
 (** ** Properties of the [union] operation *)
-Global Instance: LeftId (=@{M A}) ∅ (∪) := _.
-Global Instance: RightId (=@{M A}) ∅ (∪) := _.
+Global Instance: LeftId (=@{M A}) ∅ (∪).
+Proof. unfold union; apply _. Qed.
+Global Instance: RightId (=@{M A}) ∅ (∪).
+Proof. unfold union; apply _. Qed.
 Global Instance: Assoc (=@{M A}) (∪).
 Proof.
   intros A m1 m2 m3. unfold union, map_union, union_with, map_union_with.
