@@ -256,7 +256,7 @@ Next Obligation. by intros [|p|p]. Qed.
 Program Instance nat_countable : Countable nat :=
   {| encode x := encode (N.of_nat x); decode p := N.to_nat <$> decode p |}.
 Next Obligation.
-  by intros x; lazy beta; rewrite decode_encode; csimpl; rewrite Nat2N.id.
+  by intros x; lazy beta; rewrite decode_encode; simpl; rewrite Nat2N.id.
 Qed.
 
 Global Program Instance Qc_countable : Countable Qc :=
@@ -318,7 +318,7 @@ Proof.
   revert t k l; fix FIX 1; intros [|n ts] k l; simpl; auto.
   trans (gen_tree_of_list (reverse ts ++ k) ([inl (length ts, n)] ++ l)).
   - rewrite <-(assoc_L _). revert k. generalize ([inl (length ts, n)] ++ l).
-    induction ts as [|t ts'' IH]; intros k ts'''; csimpl; auto.
+    induction ts as [|t ts'' IH]; intros k ts'''; simpl; auto.
     rewrite reverse_cons, <-!(assoc_L _), FIX; simpl; auto.
   - simpl. by rewrite take_app_alt, drop_app_alt, reverse_involutive
       by (by rewrite reverse_length).

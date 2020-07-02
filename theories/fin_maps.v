@@ -738,7 +738,7 @@ Proof. eauto using NoDup_fmap_fst, map_to_list_unique, NoDup_map_to_list. Qed.
 Lemma elem_of_list_to_map_1' {A} (l : list (K * A)) i x :
   (∀ y, (i,y) ∈ l → x = y) → (i,x) ∈ l → (list_to_map l : M A) !! i = Some x.
 Proof.
-  induction l as [|[j y] l IH]; csimpl; [by rewrite elem_of_nil|].
+  induction l as [|[j y] l IH]; simpl; [by rewrite elem_of_nil|].
   setoid_rewrite elem_of_cons.
   intros Hdup [?|?]; simplify_eq; [by rewrite lookup_insert|].
   destruct (decide (i = j)) as [->|].
@@ -777,7 +777,7 @@ Qed.
 Lemma not_elem_of_list_to_map_2 {A} (l : list (K * A)) i :
   (list_to_map l : M A) !! i = None → i ∉ l.*1.
 Proof.
-  induction l as [|[j y] l IH]; csimpl; [rewrite elem_of_nil; tauto|].
+  induction l as [|[j y] l IH]; simpl; [rewrite elem_of_nil; tauto|].
   rewrite elem_of_cons. destruct (decide (i = j)); simplify_eq.
   - by rewrite lookup_insert.
   - by rewrite lookup_insert_ne; intuition.
@@ -828,7 +828,7 @@ Proof. done. Qed.
 Lemma list_to_map_fmap {A B} (f : A → B) l :
   list_to_map (prod_map id f <$> l) = f <$> (list_to_map l : M A).
 Proof.
-  induction l as [|[i x] l IH]; csimpl; rewrite ?fmap_empty; auto.
+  induction l as [|[i x] l IH]; simpl; rewrite ?fmap_empty; auto.
   rewrite <-list_to_map_cons; simpl. by rewrite IH, <-fmap_insert.
 Qed.
 
@@ -840,7 +840,7 @@ Qed.
 Lemma map_to_list_insert {A} (m : M A) i x :
   m !! i = None → map_to_list (<[i:=x]>m) ≡ₚ (i,x) :: map_to_list m.
 Proof.
-  intros. apply list_to_map_inj; csimpl.
+  intros. apply list_to_map_inj; simpl.
   - apply NoDup_fst_map_to_list.
   - constructor; [|by auto using NoDup_fst_map_to_list].
     rewrite elem_of_list_fmap. intros [[??] [? Hlookup]]; subst; simpl in *.
@@ -2093,7 +2093,7 @@ Section map_seq.
     xs !! i = Some x ↔ map_seq (M:=M A) start xs !! (start + i) = Some x.
   Proof.
     revert start i. induction xs as [|x' xs IH]; intros start i; simpl.
-    { by rewrite lookup_empty, lookup_nil. }
+    { by rewrite lookup_empty. }
     destruct i as [|i]; simpl.
     { by rewrite Nat.add_0_r, lookup_insert. }
     rewrite lookup_insert_ne by lia. by rewrite (IH (S start)), Nat.add_succ_r.
@@ -2161,7 +2161,7 @@ Section map_seq.
   Lemma fmap_map_seq {B} (f : A → B) start xs :
     f <$> map_seq start xs = map_seq start (f <$> xs).
   Proof.
-    revert start. induction xs as [|x xs IH]; intros start; csimpl.
+    revert start. induction xs as [|x xs IH]; intros start; simpl.
     { by rewrite fmap_empty. }
     by rewrite fmap_insert, IH.
   Qed.
@@ -2305,7 +2305,7 @@ Tactic Notation "simplify_map_eq" "by" tactic3(tac) :=
      assert (i ≠ j) by (by intros ?; simplify_eq)
   end.
 Tactic Notation "simplify_map_eq" "/=" "by" tactic3(tac) :=
-  repeat (progress csimpl in * || simplify_map_eq by tac).
+  repeat (progress simpl in * || simplify_map_eq by tac).
 Tactic Notation "simplify_map_eq" :=
   simplify_map_eq by eauto with simpl_map map_disjoint.
 Tactic Notation "simplify_map_eq" "/=" :=

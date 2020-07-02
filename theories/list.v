@@ -18,8 +18,8 @@ Notation drop := skipn.
 
 Arguments head {_} _ : assert.
 Arguments tail {_} _ : assert.
-Arguments take {_} !_ !_ / : assert.
-Arguments drop {_} !_ !_ / : assert.
+Arguments take {_} !_ _ / : assert, simpl nomatch.
+Arguments drop {_} !_ _ / : assert, simpl nomatch.
 
 Instance: Params (@head) 1 := {}.
 Instance: Params (@tail) 1 := {}.
@@ -63,18 +63,18 @@ Existing Instance list_equiv.
 (** The operation [l !! i] gives the [i]th element of the list [l], or [None]
 in case [i] is out of bounds. *)
 Instance list_lookup {A} : Lookup nat A (list A) :=
-  fix go i l {struct l} : option A := let _ : Lookup _ _ _ := @go in
+  fix go i l {struct l} :=
   match l with
-  | [] => None | x :: l => match i with 0 => Some x | S i => l !! i end
+  | [] => None | x :: l => match i with 0 => Some x | S i => go i l end
   end.
 
 (** The operation [l !!! i] is a total version of the lookup operation
 [l !! i]. *)
 Instance list_lookup_total `{!Inhabited A} : LookupTotal nat A (list A) :=
-  fix go i l {struct l} : A := let _ : LookupTotal _ _ _ := @go in
+  fix go i l {struct l} : A :=
   match l with
   | [] => inhabitant
-  | x :: l => match i with 0 => x | S i => l !!! i end
+  | x :: l => match i with 0 => x | S i => go i l end
   end.
 
 (** The operation [alter f i l] applies the function [f] to the [i]th element
@@ -89,10 +89,10 @@ Instance list_alter {A} : Alter nat A (list A) := λ f,
 (** The operation [<[i:=x]> l] overwrites the element at position [i] with the
 value [x]. In case [i] is out of bounds, the list is returned unchanged. *)
 Instance list_insert {A} : Insert nat A (list A) :=
-  fix go i y l {struct l} := let _ : Insert _ _ _ := @go in
+  fix go i y l {struct l} :=
   match l with
   | [] => []
-  | x :: l => match i with 0 => y :: l | S i => x :: <[i:=y]>l end
+  | x :: l => match i with 0 => y :: l | S i => x :: go i y l end
   end.
 Fixpoint list_inserts {A} (i : nat) (k l : list A) : list A :=
   match k with
@@ -108,7 +108,7 @@ Instance list_delete {A} : Delete nat (list A) :=
   fix go (i : nat) (l : list A) {struct l} : list A :=
   match l with
   | [] => []
-  | x :: l => match i with 0 => l | S i => x :: @delete _ _ go i l end
+  | x :: l => match i with 0 => l | S i => x :: go i l end
   end.
 
 (** The function [option_list o] converts an element [Some x] into the
@@ -121,10 +121,10 @@ Instance maybe_list_singleton {A} : Maybe (λ x : A, [x]) := λ l,
 (** The function [filter P l] returns the list of elements of [l] that
 satisfies [P]. The order remains unchanged. *)
 Instance list_filter {A} : Filter A (list A) :=
-  fix go P _ l := let _ : Filter _ _ := @go in
+  fix go P _ l :=
   match l with
   | [] => []
-  | x :: l => if decide (P x) then x :: filter P l else filter P l
+  | x :: l => if decide (P x) then x :: go P _ l else go P _ l
   end.
 
 (** The function [list_find P l] returns the first index [i] whose element
@@ -160,6 +160,7 @@ Instance: Params (@rotate_take) 3 := {}.
 (** The function [reverse l] returns the elements of [l] in reverse order. *)
 Definition reverse {A} (l : list A) : list A := rev_append l [].
 Instance: Params (@reverse) 1 := {}.
+Arguments reverse : simpl never.
 
 (** The function [last l] returns the last element of the list [l], or [None]
 if the list [l] is empty. *)
@@ -396,12 +397,11 @@ of each element, so that:
 and then separating each element with [10]. *)
 Definition positives_flatten (xs : list positive) : positive :=
   positives_flatten_go xs 1.
+Arguments positives_flatten : simpl never.
 
 Fixpoint positives_unflatten_go
-        (p : positive)
-        (acc_xs : list positive)
-        (acc_elm : positive)
-  : option (list positive) :=
+    (p : positive) (acc_xs : list positive) (acc_elm : positive) :
+    option (list positive) :=
   match p with
   | 1 => Some acc_xs
   | p'~0~0 => positives_unflatten_go p' acc_xs (acc_elm~0)
@@ -414,6 +414,7 @@ Fixpoint positives_unflatten_go
 used by [positives_flatten]. *)
 Definition positives_unflatten (p : positive) : option (list positive) :=
   positives_unflatten_go p [] 1.
+Arguments positives_unflatten : simpl never.
 
 (** * Basic tactics on lists *)
 (** The tactic [discriminate_list] discharges a goal if it submseteq
@@ -421,7 +422,7 @@ a list equality involving [(::)] and [(++)] of two lists that have a different
 length as one of its hypotheses. *)
 Tactic Notation "discriminate_list" hyp(H) :=
   apply (f_equal length) in H;
-  repeat (csimpl in H || rewrite app_length in H); exfalso; lia.
+  repeat (simpl in H || rewrite app_length in H); exfalso; lia.
 Tactic Notation "discriminate_list" :=
   match goal with H : _ =@{list _} _ |- _ => discriminate_list H end.
 
@@ -693,13 +694,13 @@ Proof. induction l1; f_equal/=; auto. Qed.
 
 Lemma inserts_length l i k : length (list_inserts i k l) = length l.
 Proof.
-  revert i. induction k; intros ?; csimpl; rewrite ?insert_length; auto.
+  revert i. induction k; intros ?; simpl; rewrite ?insert_length; auto.
 Qed.
 Lemma list_lookup_inserts l i k j :
   i ≤ j < i + length k → j < length l →
   list_inserts i k l !! j = k !! (j - i).
 Proof.
-  revert i j. induction k as [|y k IH]; csimpl; intros i j ??; [lia|].
+  revert i j. induction k as [|y k IH]; simpl; intros i j ??; [lia|].
   destruct (decide (i = j)) as [->|].
   { by rewrite list_lookup_insert, Nat.sub_diag
       by (rewrite inserts_length; lia). }
@@ -713,7 +714,7 @@ Proof. intros. by rewrite !list_lookup_total_alt, list_lookup_inserts. Qed.
 Lemma list_lookup_inserts_lt l i k j :
   j < i → list_inserts i k l !! j = l !! j.
 Proof.
-  revert i j. induction k; intros i j ?; csimpl;
+  revert i j. induction k; intros i j ?; simpl;
     rewrite ?list_lookup_insert_ne by lia; auto with lia.
 Qed.
 Lemma list_lookup_total_inserts_lt `{!Inhabited A}l i k j :
@@ -722,7 +723,7 @@ Proof. intros. by rewrite !list_lookup_total_alt, list_lookup_inserts_lt. Qed.
 Lemma list_lookup_inserts_ge l i k j :
   i + length k ≤ j → list_inserts i k l !! j = l !! j.
 Proof.
-  revert i j. induction k; csimpl; intros i j ?;
+  revert i j. induction k; simpl; intros i j ?;
     rewrite ?list_lookup_insert_ne by lia; auto with lia.
 Qed.
 Lemma list_lookup_total_inserts_ge `{!Inhabited A} l i k j :
@@ -1092,7 +1093,8 @@ Lemma take_length_ge l n : length l ≤ n → length (take n l) = length l.
 Proof. rewrite take_length. apply Min.min_r. Qed.
 Lemma take_drop_commute l n m : take n (drop m l) = drop m (take (m + n) l).
 Proof.
-  revert n m. induction l; intros [|?][|?]; simpl; auto using take_nil with lia.
+  revert n m. induction l as [|x l IH]; intros [|n][|m]; simpl; try done.
+  by rewrite <-IH.
 Qed.
 Lemma lookup_take l n i : i < n → take n l !! i = l !! i.
 Proof. revert n i. induction l; intros [|n] [|i] ?; simpl; auto with lia. Qed.
@@ -1174,7 +1176,10 @@ Qed.
 Lemma delete_take_drop l i : delete i l = take i l ++ drop (S i) l.
 Proof. revert i. induction l; intros [|?]; f_equal/=; auto. Qed.
 Lemma take_take_drop l n m : take n l ++ take m (drop n l) = take (n + m) l.
-Proof. revert n m. induction l; intros [|?] [|?]; f_equal/=; auto. Qed.
+Proof.
+  revert n m. induction l as [|x l IH]; intros [|n] [|m]; f_equal/=; try done.
+  by rewrite <-IH.
+Qed.
 Lemma drop_take_drop l n m : n ≤ m → drop n (take m l) ++ drop m l = drop n l.
 Proof.
   revert n m. induction l; intros [|?] [|?] ?;
@@ -1855,7 +1860,8 @@ Section prefix_ops.
   Lemma max_prefix_fst l1 l2 :
     l1 = (max_prefix l1 l2).2 ++ (max_prefix l1 l2).1.1.
   Proof.
-    revert l2. induction l1; intros [|??]; simpl;
+    (* FIXME: [unfold prod_map] is a hack for [cbn] *)
+    revert l2. induction l1; intros [|??]; simpl; unfold prod_map; simpl;
       repeat case_decide; f_equal/=; auto.
   Qed.
   Lemma max_prefix_fst_alt l1 l2 k1 k2 k3 :
@@ -1872,7 +1878,8 @@ Section prefix_ops.
   Lemma max_prefix_snd l1 l2 :
     l2 = (max_prefix l1 l2).2 ++ (max_prefix l1 l2).1.2.
   Proof.
-    revert l2. induction l1; intros [|??]; simpl;
+    (* FIXME: [unfold prod_map] is a hack for [cbn] *)
+    revert l2. induction l1; intros [|??]; simpl; unfold prod_map;
       repeat case_decide; f_equal/=; auto.
   Qed.
   Lemma max_prefix_snd_alt l1 l2 k1 k2 k3 :
@@ -1889,7 +1896,9 @@ Section prefix_ops.
   Lemma max_prefix_max l1 l2 k :
     k `prefix_of` l1 → k `prefix_of` l2 → k `prefix_of` (max_prefix l1 l2).2.
   Proof.
-    intros [l1' ->] [l2' ->]. by induction k; simpl; repeat case_decide;
+    intros [l1' ->] [l2' ->].
+    (* FIXME: [unfold prod_map] is a hack for [cbn] *)
+    by induction k; simpl; repeat case_decide; simpl; unfold prod_map;
       simpl; auto using prefix_nil, prefix_cons.
   Qed.
   Lemma max_prefix_max_alt l1 l2 k1 k2 k3 k :
@@ -3248,13 +3257,14 @@ Section find.
     list_find P l = Some (i,x) ↔
       l !! i = Some x ∧ P x ∧ ∀ j y, l !! j = Some y → j < i → ¬P y.
   Proof.
-    revert i. induction l as [|y l IH]; intros i; csimpl; [naive_solver|].
+    revert i. induction l as [|y l IH]; intros i; simpl; [naive_solver|].
     case_decide.
     - split; [naive_solver lia|]. intros (Hi&HP&Hlt).
       destruct i as [|i]; simplify_eq/=; [done|].
       destruct (Hlt 0 y); naive_solver lia.
     - split.
-      + intros ([i' x']&Hl&?)%fmap_Some; simplify_eq/=.
+    (* FIXME: [unfold prod_map] is a hack for [cbn] *)
+      + intros ([i' x']&Hl&?)%fmap_Some; unfold prod_map in *; simplify_eq/=.
         apply IH in Hl as (?&?&Hlt). split_and!; [done..|].
         intros [|j] ?; naive_solver lia.
       + intros (?&?&Hlt). destruct i as [|i]; simplify_eq/=; [done|].
@@ -3310,6 +3320,8 @@ Section find.
     list_find P l1 = None →
     list_find P (l1 ++ l2) = prod_map (λ x, x + length l1) id <$> list_find P l2.
   Proof.
+    (* FIXME: [unfold prod_map] is a hack for [cbn] *)
+    unfold prod_map.
     intros. apply option_eq; intros [j y]. rewrite list_find_app_Some. split.
     - intros [?|(?&?&->)]; naive_solver auto with f_equal lia.
     - intros ([??]&->&?)%fmap_Some; naive_solver auto with f_equal lia.
@@ -3359,7 +3371,7 @@ Section find.
   Lemma list_find_fmap {B : Type} (f : B → A) (l : list B) :
     list_find P (f <$> l) = prod_map id f <$> list_find (P ∘ f) l.
   Proof.
-    induction l as [|x l IH]; [done|]; csimpl. (* csimpl re-folds fmap *)
+    induction l as [|x l IH]; [done|]; simpl. (* simpl re-folds fmap *)
     case_decide; [done|].
     rewrite IH. by destruct (list_find (P ∘ f) l).
   Qed.
@@ -3421,7 +3433,7 @@ Section fmap.
   Proof. by induction l; f_equal/=. Qed.
   Lemma fmap_reverse l : f <$> reverse l = reverse (f <$> l).
   Proof.
-    induction l as [|?? IH]; csimpl; by rewrite ?reverse_cons, ?fmap_app, ?IH.
+    induction l as [|?? IH]; simpl; by rewrite ?reverse_cons, ?fmap_app, ?IH.
   Qed.
   Lemma fmap_tail l : f <$> tail l = tail (f <$> l).
   Proof. by destruct l. Qed.
@@ -3461,7 +3473,7 @@ Section fmap.
   Proof. intros Hl. revert i. by induction Hl; intros [|i]; f_equal/=. Qed.
 
   Lemma elem_of_list_fmap_1 l x : x ∈ l → f x ∈ f <$> l.
-  Proof. induction 1; csimpl; rewrite elem_of_cons; intuition. Qed.
+  Proof. induction 1; simpl; rewrite elem_of_cons; intuition. Qed.
   Lemma elem_of_list_fmap_1_alt l x y : x ∈ l → y = f x → y ∈ f <$> l.
   Proof. intros. subst. by apply elem_of_list_fmap_1. Qed.
   Lemma elem_of_list_fmap_2 l x : x ∈ f <$> l → ∃ y, x = f y ∧ y ∈ l.
@@ -3532,7 +3544,7 @@ Section fmap.
   Proof. revert k; induction l; intros [|??]; inversion_clear 1; auto. Qed.
   Lemma Forall2_fmap_2 {C D} (g : C → D) (P : B → D → Prop) l k :
     Forall2 (λ x1 x2, P (f x1) (g x2)) l k → Forall2 P (f <$> l) (g <$> k).
-  Proof. induction 1; csimpl; auto. Qed.
+  Proof. induction 1; simpl; auto. Qed.
   Lemma Forall2_fmap {C D} (g : C → D) (P : B → D → Prop) l k :
     Forall2 P (f <$> l) (g <$> k) ↔ Forall2 (λ x1 x2, P (f x1) (g x2)) l k.
   Proof. split; auto using Forall2_fmap_1, Forall2_fmap_2. Qed.
@@ -3547,7 +3559,7 @@ Proof. auto using list_alter_fmap. Qed.
 Lemma NoDup_fmap_fst {A B} (l : list (A * B)) :
   (∀ x y1 y2, (x,y1) ∈ l → (x,y2) ∈ l → y1 = y2) → NoDup l → NoDup (l.*1).
 Proof.
-  intros Hunique. induction 1 as [|[x1 y1] l Hin Hnodup IH]; csimpl; constructor.
+  intros Hunique. induction 1 as [|[x1 y1] l Hin Hnodup IH]; simpl; constructor.
   - rewrite elem_of_list_fmap.
     intros [[x2 y2] [??]]; simpl in *; subst. destruct Hin.
     rewrite (Hunique x2 y1 y2); rewrite ?elem_of_cons; auto.
@@ -3561,28 +3573,28 @@ Section omap.
   Lemma list_fmap_omap {C} (g : B → C) l :
     g <$> omap f l = omap (λ x, g <$> (f x)) l.
   Proof.
-    induction l as [|x y IH]; [done|]. csimpl.
-    destruct (f x); csimpl; [|done]. by f_equal.
+    induction l as [|x y IH]; [done|]. simpl.
+    destruct (f x); simpl; [|done]. by f_equal.
   Qed.
   Lemma list_omap_ext {A'} (g : A' → option B) l1 (l2 : list A') :
     Forall2 (λ a b, f a = g b) l1 l2 →
     omap f l1 = omap g l2.
   Proof.
     induction 1 as [|x y l l' Hfg ? IH]; [done|].
-    csimpl. rewrite Hfg. destruct (g y); [|done]. by f_equal.
+    simpl. rewrite Hfg. destruct (g y); [|done]. by f_equal.
   Qed.
   Global Instance list_omap_proper `{!Equiv A, !Equiv B} :
     Proper ((≡) ==> (≡)) f → Proper ((≡) ==> (≡)) (omap f).
   Proof.
-    intros Hf. induction 1 as [|x1 x2 l1 l2 Hx Hl]; csimpl; [constructor|].
+    intros Hf. induction 1 as [|x1 x2 l1 l2 Hx Hl]; simpl; [constructor|].
     destruct (Hf _ _ Hx); by repeat f_equiv.
   Qed.
   Lemma elem_of_list_omap l y : y ∈ omap f l ↔ ∃ x, x ∈ l ∧ f x = Some y.
   Proof.
     split.
-    - induction l as [|x l]; csimpl; repeat case_match; inversion 1; subst;
+    - induction l as [|x l]; simpl; repeat case_match; inversion 1; subst;
         setoid_rewrite elem_of_cons; naive_solver.
-    - intros (x&Hx&?). by induction Hx; csimpl; repeat case_match;
+    - intros (x&Hx&?). by induction Hx; simpl; repeat case_match;
         simplify_eq; try constructor; auto.
   Qed.
   Global Instance omap_Permutation : Proper ((≡ₚ) ==> (≡ₚ)) (omap f).
@@ -3608,7 +3620,7 @@ Section bind.
   Qed.
   Global Instance bind_submseteq: Proper (submseteq ==> submseteq) (mbind f).
   Proof.
-    induction 1; csimpl; auto.
+    induction 1; simpl; auto.
     - by apply submseteq_app.
     - by rewrite !(assoc_L (++)), (comm (++) (f _)).
     - by apply submseteq_inserts_l.
@@ -3616,7 +3628,7 @@ Section bind.
   Qed.
   Global Instance bind_Permutation: Proper ((≡ₚ) ==> (≡ₚ)) (mbind f).
   Proof.
-    induction 1; csimpl; auto.
+    induction 1; simpl; auto.
     - by f_equiv.
     - by rewrite !(assoc_L (++)), (comm (++) (f _)).
     - etrans; eauto.
@@ -3624,30 +3636,30 @@ Section bind.
   Lemma bind_cons x l : (x :: l) ≫= f = f x ++ l ≫= f.
   Proof. done. Qed.
   Lemma bind_singleton x : [x] ≫= f = f x.
-  Proof. csimpl. by rewrite (right_id_L _ (++)). Qed.
+  Proof. simpl. by rewrite (right_id_L _ (++)). Qed.
   Lemma bind_app l1 l2 : (l1 ++ l2) ≫= f = (l1 ≫= f) ++ (l2 ≫= f).
-  Proof. by induction l1; csimpl; rewrite <-?(assoc_L (++)); f_equal. Qed.
+  Proof. by induction l1; simpl; rewrite <-?(assoc_L (++)); f_equal. Qed.
   Lemma elem_of_list_bind (x : B) (l : list A) :
     x ∈ l ≫= f ↔ ∃ y, x ∈ f y ∧ y ∈ l.
   Proof.
     split.
-    - induction l as [|y l IH]; csimpl; [inversion 1|].
+    - induction l as [|y l IH]; simpl; [inversion 1|].
       rewrite elem_of_app. intros [?|?].
       + exists y. split; [done | by left].
       + destruct IH as [z [??]]. done. exists z. split; [done | by right].
-    - intros [y [Hx Hy]]. induction Hy; csimpl; rewrite elem_of_app; intuition.
+    - intros [y [Hx Hy]]. induction Hy; simpl; rewrite elem_of_app; intuition.
   Qed.
   Lemma Forall_bind (P : B → Prop) l :
     Forall P (l ≫= f) ↔ Forall (Forall P ∘ f) l.
   Proof.
     split.
-    - induction l; csimpl; rewrite ?Forall_app; constructor; csimpl; intuition.
-    - induction 1; csimpl; rewrite ?Forall_app; auto.
+    - induction l; simpl; rewrite ?Forall_app; constructor; simpl; intuition.
+    - induction 1; simpl; rewrite ?Forall_app; auto.
   Qed.
   Lemma Forall2_bind {C D} (g : C → list D) (P : B → D → Prop) l1 l2 :
     Forall2 (λ x1 x2, Forall2 P (f x1) (g x2)) l1 l2 →
     Forall2 P (l1 ≫= f) (l2 ≫= g).
-  Proof. induction 1; csimpl; auto using Forall2_app. Qed.
+  Proof. induction 1; simpl; auto using Forall2_app. Qed.
 End bind.
 
 Section ret_join.
@@ -3841,7 +3853,7 @@ Section permutations.
   Lemma permutations_swap x y l : y :: x :: l ∈ permutations (x :: y :: l).
   Proof.
     simpl. apply elem_of_list_bind. exists (y :: l). split; simpl.
-    - destruct l; csimpl; rewrite !elem_of_cons; auto.
+    - destruct l; simpl; rewrite !elem_of_cons; auto.
     - apply elem_of_list_bind. simpl.
       eauto using interleave_cons, permutations_refl.
   Qed.
@@ -3859,12 +3871,12 @@ Section permutations.
     intros Hl1 [? | [l2' [??]]]; simplify_eq/=.
     - rewrite !elem_of_cons, elem_of_list_fmap in Hl1.
       destruct Hl1 as [? | [? | [l4 [??]]]]; subst.
-      + exists (x1 :: y :: l3). csimpl. rewrite !elem_of_cons. tauto.
-      + exists (x1 :: y :: l3). csimpl. rewrite !elem_of_cons. tauto.
+      + exists (x1 :: y :: l3). simpl. rewrite !elem_of_cons. tauto.
+      + exists (x1 :: y :: l3). simpl. rewrite !elem_of_cons. tauto.
       + exists l4. simpl. rewrite elem_of_cons. auto using interleave_cons.
     - rewrite elem_of_cons, elem_of_list_fmap in Hl1.
       destruct Hl1 as [? | [l1' [??]]]; subst.
-      + exists (x1 :: y :: l3). csimpl.
+      + exists (x1 :: y :: l3). simpl.
         rewrite !elem_of_cons, !elem_of_list_fmap.
         split; [| by auto]. right. right. exists (y :: l2').
         rewrite elem_of_list_fmap. naive_solver.
@@ -4386,7 +4398,7 @@ Section eval.
 
   Lemma eval_alt t : eval E t = to_list t ≫= default [] ∘ (E !!.).
   Proof.
-    induction t; csimpl.
+    induction t; simpl.
     - done.
     - by rewrite (right_id_L [] (++)).
     - rewrite bind_app. by f_equal.

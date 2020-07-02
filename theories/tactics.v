@@ -216,55 +216,6 @@ does the converse. *)
 Ltac var_eq x1 x2 := match x1 with x2 => idtac | _ => fail 1 end.
 Ltac var_neq x1 x2 := match x1 with x2 => fail 1 | _ => idtac end.
 
-(** Operational type class projections in recursive calls are not folded back
-appropriately by [simpl]. The tactic [csimpl] uses the [fold_classes] tactics
-to refold recursive calls of [fmap], [mbind], [omap] and [alter]. A
-self-contained example explaining the problem can be found in the following
-Coq-club message:
-
-https://sympa.inria.fr/sympa/arc/coq-club/2012-10/msg00147.html *)
-Ltac fold_classes :=
-  repeat match goal with
-  | |- context [ ?F ] =>
-    progress match type of F with
-    | FMap _ =>
-       change F with (@fmap _ F);
-       repeat change (@fmap _ (@fmap _ F)) with (@fmap _ F)
-    | MBind _ =>
-       change F with (@mbind _ F);
-       repeat change (@mbind _ (@mbind _ F)) with (@mbind _ F)
-    | OMap _ =>
-       change F with (@omap _ F);
-       repeat change (@omap _ (@omap _ F)) with (@omap _ F)
-    | Alter _ _ _ =>
-       change F with (@alter _ _ _ F);
-       repeat change (@alter _ _ _ (@alter _ _ _ F)) with (@alter _ _ _ F)
-    end
-  end.
-Ltac fold_classes_hyps H :=
-  repeat match type of H with
-  | context [ ?F ] =>
-    progress match type of F with
-    | FMap _ =>
-       change F with (@fmap _ F) in H;
-       repeat change (@fmap _ (@fmap _ F)) with (@fmap _ F) in H
-    | MBind _ =>
-       change F with (@mbind _ F) in H;
-       repeat change (@mbind _ (@mbind _ F)) with (@mbind _ F) in H
-    | OMap _ =>
-       change F with (@omap _ F) in H;
-       repeat change (@omap _ (@omap _ F)) with (@omap _ F) in H
-    | Alter _ _ _ =>
-       change F with (@alter _ _ _ F) in H;
-       repeat change (@alter _ _ _ (@alter _ _ _ F)) with (@alter _ _ _ F) in H
-    end
-  end.
-Tactic Notation "csimpl" "in" hyp(H) :=
-  try (progress simpl in H; fold_classes_hyps H).
-Tactic Notation "csimpl" := try (progress simpl; fold_classes).
-Tactic Notation "csimpl" "in" "*" :=
-  repeat_on_hyps (fun H => csimpl in H); csimpl.
-
 (** The tactic [simplify_eq] repeatedly substitutes, discriminates,
 and injects equalities, and tries to contradict impossible inequalities. *)
 Tactic Notation "simplify_eq" := repeat
@@ -294,8 +245,8 @@ Tactic Notation "simplify_eq" := repeat
      apply (Eqdep_dec.inj_pair2_eq_dec _ (decide_rel (=@{A}))) in H
   end.
 Tactic Notation "simplify_eq" "/=" :=
-  repeat (progress csimpl in * || simplify_eq).
-Tactic Notation "f_equal" "/=" := csimpl in *; f_equal.
+  repeat (progress simpl in * || simplify_eq).
+Tactic Notation "f_equal" "/=" := simpl in *; f_equal.
 
 Ltac setoid_subst_aux R x :=
   match goal with
@@ -369,7 +320,7 @@ Ltac f_equiv :=
   | H : pointwise_relation _ (pointwise_relation _ ?R) ?f ?g |- ?R (?f ?x ?y) (?g ?x ?y) => simple apply H
   end;
   try simple apply reflexivity.
-Tactic Notation "f_equiv" "/=" := csimpl in *; f_equiv.
+Tactic Notation "f_equiv" "/=" := simpl in *; f_equiv.
 
 (** The tactic [solve_proper_unfold] unfolds the first head symbol, so that
 we proceed by repeatedly using [f_equiv]. *)

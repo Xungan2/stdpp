@@ -57,7 +57,7 @@ Lemma app_binder_snoc bs s ss : bs +b+ (s :: ss) = (bs ++ [BNamed s]) +b+ ss.
 Proof. induction bs; by f_equal/=. Qed.
 
 Instance cons_binder_Permutation b : Proper ((≡ₚ) ==> (≡ₚ)) (cons_binder b).
-Proof. intros ss1 ss2 Hss. destruct b; csimpl; by rewrite Hss. Qed.
+Proof. intros ss1 ss2 Hss. destruct b; simpl; by rewrite Hss. Qed.
 
 Instance app_binder_Permutation : Proper ((≡ₚ) ==> (≡ₚ) ==> (≡ₚ)) app_binder.
 Proof.

@@ -109,7 +109,7 @@ Instance set_unfold_elem_of_set_unfold `{ElemOf A C} (x : A) (X : C) Q :
 Proof. by destruct 1; constructor. Qed.
 
 Class SetUnfoldSimpl (P Q : Prop) := { set_unfold_simpl : SetUnfold P Q }.
-Hint Extern 0 (SetUnfoldSimpl _ _) => csimpl; constructor : typeclass_instances.
+Hint Extern 0 (SetUnfoldSimpl _ _) => simpl; constructor : typeclass_instances.
 
 Instance set_unfold_default P : SetUnfold P P | 1000. done. Qed.
 Definition set_unfold_1 `{SetUnfold P Q} : P → Q := proj1 (set_unfold P Q).
@@ -317,7 +317,7 @@ Tactic Notation "set_unfold" :=
        | _ => fail
        end
     end in
-  apply set_unfold_2; unfold_hyps; csimpl in *.
+  apply set_unfold_2; unfold_hyps; simpl in *.
 
 Tactic Notation "set_unfold" "in" ident(H) :=
   let P := type of H in

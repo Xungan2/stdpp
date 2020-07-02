@@ -163,6 +163,7 @@ Fixpoint Preverse_go (p1 p2 : positive) : positive :=
   | p2~1 => Preverse_go (p1~1) p2
   end.
 Definition Preverse : positive → positive := Preverse_go 1.
+Arguments Preverse : simpl never.
 
 Global Instance Papp_1_l : LeftId (=) 1 (++).
 Proof. intros p. by induction p; intros; f_equal/=. Qed.

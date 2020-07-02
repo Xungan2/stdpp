@@ -33,7 +33,7 @@ Section seq.
 
   Lemma fmap_add_seq j j' n : Nat.add j <$> seq j' n = seq (j + j') n.
   Proof.
-    revert j'. induction n as [|n IH]; intros j'; csimpl; [reflexivity|].
+    revert j'. induction n as [|n IH]; intros j'; simpl; [reflexivity|].
     by rewrite IH, Nat.add_succ_r.
   Qed.
   Lemma fmap_S_seq j n : S <$> seq j n = seq (S j) n.
@@ -42,7 +42,7 @@ Section seq.
     imap (λ j _, g (i + j)) l = g <$> seq i (length l).
   Proof.
     revert i. induction l as [|x l IH]; [done|].
-    csimpl. intros n. rewrite <-IH, <-plus_n_O. f_equal.
+    simpl. intros n. rewrite <-IH, <-plus_n_O. f_equal.
     apply imap_ext; simpl; auto with lia.
   Qed.
   Lemma imap_seq_0 {A B} (l : list A) (g : nat → B) :
@@ -157,7 +157,8 @@ Section sum_list.
   Lemma sum_list_with_reverse (f : A → nat) l :
     sum_list_with f (reverse l) = sum_list_with f l.
   Proof.
-    induction l; simpl; rewrite ?reverse_cons, ?sum_list_with_app; simpl; lia.
+    induction l;
+      rewrite ?reverse_nil, ?reverse_cons, ?sum_list_with_app; simpl; lia.
   Qed.
   Lemma join_reshape szs l :
     sum_list szs = length l → mjoin (reshape szs l) = l.
