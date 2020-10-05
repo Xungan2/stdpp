@@ -1,0 +1,40 @@
+1 goal
+  
+  ============================
+  {|
+    gmap_car :=
+      {|
+        pmap_car :=
+          PNode' None (PNode None (PNode (Some false) PLeaf PLeaf) PLeaf)
+            (PNode (Some true) PLeaf PLeaf);
+        pmap_prf := stt
+      |};
+    gmap_prf :=
+      gmap_partial_alter_wf (λ _ : option bool, Some false)
+        {|
+          pmap_car := PNode None PLeaf (PNode (Some true) PLeaf PLeaf);
+          pmap_prf := stt
+        |} 3 (gmap_partial_alter_wf (λ _ : option bool, Some true) ∅ 2 stt)
+  |} =
+  {|
+    gmap_car :=
+      {|
+        pmap_car :=
+          PNode' None (PNode None (PNode (Some false) PLeaf PLeaf) PLeaf)
+            (PNode (Some true) PLeaf PLeaf);
+        pmap_prf := stt
+      |};
+    gmap_prf :=
+      gmap_partial_alter_wf (λ _ : option bool, Some true)
+        {|
+          pmap_car :=
+            PNode None (PNode None (PNode (Some false) PLeaf PLeaf) PLeaf)
+              PLeaf;
+          pmap_prf := stt
+        |} 2 (gmap_partial_alter_wf (λ _ : option bool, Some false) ∅ 3 stt)
+  |}
+1 goal
+  
+  ============================
+  Some true = Some true
+Finished transaction in 2.306 secs (2.29u,0.015s) (successful)
