@@ -44,16 +44,26 @@ Section setoid_tests.
 
   Definition setoid_test1 (rec : myfunS nat A) : myfunS nat A :=
     λ n, h (f (rec n)) (rec n).
-  Goal Proper (setoid_equiv ==> setoid_equiv) setoid_test1.
+  #[local] Instance: Proper (setoid_equiv ==> setoid_equiv) setoid_test1.
   Proof. solve_proper. Qed.
 
   Definition setoid_test2 (rec : myfunS nat (myfunS nat A)) : myfunS nat A :=
     λ n, h (f (rec n n)) (rec n n).
-  Goal Proper (setoid_equiv ==> setoid_equiv) setoid_test2.
+  #[local] Instance: Proper (setoid_equiv ==> setoid_equiv) setoid_test2.
   Proof. solve_proper. Qed.
 
   Definition setoid_test3 (rec : myfunS nat A) : myfunS nat (myfunS nat A) :=
     λ n m, h (f (rec n)) (rec m).
-  Goal Proper (setoid_equiv ==> setoid_equiv) setoid_test3.
+  #[local] Instance: Proper (setoid_equiv ==> setoid_equiv) setoid_test3.
+  Proof. solve_proper. Qed.
+
+  Definition setoid_test4 (rec : myfunS nat A) : myfunS nat (myfunS nat A) :=
+    λ n, setoid_test2 (λ m, setoid_test1 rec).
+  #[local] Instance: Proper (setoid_equiv ==> setoid_equiv) setoid_test4.
+  Proof. solve_proper. Qed.
+
+  Definition setoid_test5 (rec : myfunS nat A) : myfunS nat A :=
+    setoid_test2 (setoid_test3 rec).
+  #[local] Instance: Proper (setoid_equiv ==> setoid_equiv) setoid_test4.
   Proof. solve_proper. Qed.
 End setoid_tests.
