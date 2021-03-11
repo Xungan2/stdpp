@@ -866,6 +866,10 @@ Notation "{[ x ; y ; .. ; z ]}" :=
   (union .. (union (singleton x) (singleton y)) .. (singleton z))
   (at level 1) : stdpp_scope.
 
+Notation "+{[ x ; y ; .. ; z ]}" :=
+  (disj_union .. (disj_union (singleton x) (singleton y)) .. (singleton z))
+  (at level 1) : stdpp_scope.
+
 Class SubsetEq A := subseteq: relation A.
 Global Hint Mode SubsetEq ! : typeclass_instances.
 Instance: Params (@subseteq) 2 := {}.
