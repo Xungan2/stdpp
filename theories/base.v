@@ -98,8 +98,8 @@ Global Arguments tc_opaque {_} _ /.
 important to note that we duplicate the definitions, and do not declare the
 existing logical operators as type classes. That is, we do not say:
 
-  Existing Class or.
-  Existing Class and.
+  Existing Class or.    (* coq-lint-ignore *)
+  Existing Class and.   (* coq-lint-ignore *)
 
 If we could define the existing logical operators as classes, there is no way
 of disambiguating whether a premise of a lemma should be solved by type class

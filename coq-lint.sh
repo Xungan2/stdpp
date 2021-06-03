@@ -10,3 +10,10 @@ if egrep -n '^\s*((Existing\s+|Program\s+)Instance|Arguments|Remove|Hint\s+(Exte
     echo
     exit 1
 fi
+
+for CLASS in $(egrep -v 'coq-lint-ignore' "$FILE" | egrep 'Class +[^ ]+\b' -o | tr -s ' ' | cut -f 2 -d ' '); do
+    if ! egrep "Global +Hint +Mode +$CLASS +" "$FILE" -q; then
+        echo "No 'Global Hint Mode' for class '$CLASS'"
+        exit 1
+    fi
+done
