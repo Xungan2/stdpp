@@ -462,15 +462,15 @@ Qed.
 Program Definition bv_not {n} (x : bv n) : bv n := (* SMT: bvnot *)
   Z_to_bv n (Z.lnot (bv_unsigned x)).
 
-Program Definition bv_zero_extend {n} (z : N) (b : bv n) : bv (n + z) := (* SMT: zero_extend *)
-  BV _ (bv_unsigned b) _.
-Next Obligation.
-  intros n z b. apply bv_wf_in_range. rewrite bv_modulus_add. bv_saturate.
-  pose proof (bv_modulus_pos z). nia.
-Qed.
+(* [bv_zero_extends z b] extends [b] to [z] bits with 0. If [z] is
+smaller than [n], [b] is truncated. Note that [z] gives the resulting
+size instead of the number of bits to add (as SMTLIB does) to avoid a
+type-level [_ + _] *)
+Program Definition bv_zero_extend {n} (z : N) (b : bv n) : bv z := (* SMT: zero_extend *)
+  Z_to_bv z (bv_unsigned b).
 
-Program Definition bv_sign_extend {n} (z : N) (b : bv n) : bv (n + z) := (* SMT: sign_extend *)
-  Z_to_bv _ (bv_signed b).
+Program Definition bv_sign_extend {n} (z : N) (b : bv n) : bv z := (* SMT: sign_extend *)
+  Z_to_bv z (bv_signed b).
 
 (* s is start index and l is length. Note that this is different from
 extract in SMTLIB which uses [extract (inclusive upper bound)
@@ -605,7 +605,7 @@ Section unfolding.
   Lemma bv_rems_unsigned b1 b2 :
     bv_unsigned (bv_rems b1 b2) = bv_wrap n (Z.rem (bv_signed b1) (bv_signed b2)).
   Proof. done. Qed.
-  Lemma bv_rem_signed b1 b2 :
+  Lemma bv_rems_signed b1 b2 :
     bv_signed (bv_rems b1 b2) = bv_swrap n (Z.rem (bv_signed b1) (bv_signed b2)).
   Proof. unfold bv_rems. rewrite Z_to_bv_signed. done. Qed.
 
@@ -658,25 +658,54 @@ Section unfolding.
     bv_signed (bv_not b) = bv_swrap n (Z.lnot (bv_unsigned b)).
   Proof. unfold bv_not. rewrite Z_to_bv_signed. done. Qed.
 
+  Lemma bv_zero_extend_unsigned' z b :
+    bv_unsigned (bv_zero_extend z b) = bv_wrap z (bv_unsigned b).
+  Proof. done. Qed.
+  (* [bv_zero_extend_unsigned] is the version that we want, but it
+  only holds with a precondition. *)
   Lemma bv_zero_extend_unsigned z b :
+    (n ≤ z)%N →
     bv_unsigned (bv_zero_extend z b) = bv_unsigned b.
-  Proof. done. Qed.
+  Proof.
+    intros ?. rewrite bv_zero_extend_unsigned', bv_wrap_small; [done|].
+    bv_saturate. pose proof (bv_modulus_le_mono n z). lia.
+  Qed.
   Lemma bv_zero_extend_signed z b :
-    bv_signed (bv_zero_extend z b) = bv_swrap (n + z) (bv_unsigned b).
-  Proof. done. Qed.
+    bv_signed (bv_zero_extend z b) = bv_swrap z (bv_unsigned b).
+  Proof. unfold bv_zero_extend. rewrite Z_to_bv_signed. done. Qed.
 
   Lemma bv_sign_extend_unsigned z b :
-    bv_unsigned (bv_sign_extend z b) = bv_wrap (n + z) (bv_signed b).
+    bv_unsigned (bv_sign_extend z b) = bv_wrap z (bv_signed b).
   Proof. done. Qed.
+  Lemma bv_sign_extend_signed' z b :
+    bv_signed (bv_sign_extend z b) = bv_swrap z (bv_signed b).
+  Proof. unfold bv_sign_extend. rewrite Z_to_bv_signed. done. Qed.
+  (* [bv_sign_extend_signed] is the version that we want, but it
+  only holds with a precondition. *)
   Lemma bv_sign_extend_signed z b :
+    (n ≤ z)%N →
     bv_signed (bv_sign_extend z b) = bv_signed b.
   Proof.
-    unfold bv_sign_extend. rewrite Z_to_bv_signed.
+    intros ?. rewrite bv_sign_extend_signed'.
     destruct (decide (n = 0%N)); subst.
     { by rewrite bv_signed_N_0, bv_swrap_0. }
     apply bv_swrap_small. bv_saturate.
-    pose proof bv_half_modulus_le_mono n (n + z). lia.
+    pose proof bv_half_modulus_le_mono n z. lia.
   Qed.
+
+  Lemma bv_extract_unsigned s l b :
+    bv_unsigned (bv_extract s l b) = Z.land (bv_unsigned b ≫ Z.of_N s) (Z.ones (Z.of_N l)).
+  Proof. done. Qed.
+  Lemma bv_extract_signed s l b :
+    bv_signed (bv_extract s l b) = bv_swrap l (Z.land (bv_unsigned b ≫ Z.of_N s) (Z.ones (Z.of_N l))).
+  Proof. done. Qed.
+
+  Lemma bv_concat_unsigned n2 b1 (b2 : bv n2) :
+    bv_unsigned (bv_concat b1 b2) = Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2).
+  Proof. done. Qed.
+  Lemma bv_concat_signed n2 b1 (b2 : bv n2) :
+    bv_signed (bv_concat b1 b2) = bv_swrap (n + n2) (Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2)).
+  Proof. done. Qed.
 
   Lemma bv_add_Z_unsigned b z :
     bv_unsigned (bv_add_Z b z) = bv_wrap n (bv_unsigned b + z).
@@ -748,9 +777,17 @@ Section properties.
     bv_add_Z b (Z.succ m) = bv_add_Z (bv_add_Z b 1) m.
   Proof.
     apply bv_eq. unfold bv_add_Z. rewrite !Z_to_bv_unsigned.
-      bv_wrap_simplify_solve.
+    bv_wrap_simplify_solve.
   Qed.
 
+  Lemma bv_concat_0 m b1 (b2 : bv m) :
+    bv_unsigned b1 = 0 →
+    bv_concat b1 b2 = bv_zero_extend (n + m) b2.
+  Proof.
+    intros Hb1. apply bv_eq.
+    rewrite bv_zero_extend_unsigned; [|lia].
+    by rewrite bv_concat_unsigned, Hb1, Z.shiftl_0_l, Z.lor_0_l.
+  Qed.
 End properties.
 
 (** ** Lemmas about [bv_to_little] and [bv_of_little] *)
@@ -789,8 +826,11 @@ Section little.
 
   Lemma bv_to_little_endian_length m n z :
     0 ≤ m →
-    Z.of_nat (length (bv_to_little_endian m n z)) = m.
-  Proof. intros ?. unfold bv_to_little_endian. rewrite fmap_length. by apply Z_to_little_endian_length. Qed.
+    length (bv_to_little_endian m n z) = Z.to_nat m.
+  Proof.
+    intros ?. unfold bv_to_little_endian. rewrite fmap_length.
+    apply Nat2Z.inj. rewrite Z_to_little_endian_length, ?Z2Nat.id; try lia.
+  Qed.
 
   Lemma bv_of_to_little_bv x m n (b : bv x):
     0 ≤ m →
