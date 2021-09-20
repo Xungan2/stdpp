@@ -8,6 +8,9 @@ Local Open Scope Z_scope.
 Lemma Z_lnot_opp a: Z.lnot a = - a - 1.
 Proof. pose proof (Z.add_lnot_diag a). lia. Qed.
 
+Definition bool_to_Z (b : bool) : Z :=
+  if b then 1 else 0.
+
 (** * Preliminary definitions *)
 Definition bv_modulus (n : N) : Z := 2 ^ (Z.of_N n).
 Definition bv_half_modulus (n : N) : Z := bv_modulus n `div` 2.
@@ -18,6 +21,10 @@ Local Definition bv_wf (n : N) (z : Z) : Prop := -1 < z < bv_modulus n.
 Lemma bv_modulus_pos n :
   0 < bv_modulus n.
 Proof. apply Z.pow_pos_nonneg; lia. Qed.
+Lemma bv_modulus_gt_1 n :
+  n ≠ 0%N →
+  1 < bv_modulus n.
+Proof. intros ?. apply Z.pow_gt_1; lia. Qed.
 Lemma bv_half_modulus_nonneg n :
   0 ≤ bv_half_modulus n.
 Proof. apply Z.div_pos; [|done]. pose proof bv_modulus_pos n. lia. Qed.
@@ -520,18 +527,9 @@ bound. *)
 Definition bv_extract {n} (s l : N) (b : bv n) : bv l :=
   Z_to_bv l (bv_unsigned b ≫ Z.of_N s).
 
-Program Definition bv_concat {n1 n2} (b1 : bv n1) (b2 : bv n2) : bv (n1 + n2) := (* SMT: concat *)
-  BV _ (Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2)) _.
-Next Obligation.
-  intros n1 n2 b1 b2.
-  apply bv_wf_in_range.
-  apply Z_bounded_iff_bits_nonneg'; [lia | |].
-  { apply Z.lor_nonneg. bv_saturate. split; [|lia]. apply Z.shiftl_nonneg. lia. }
-  intros k ?. rewrite Z.lor_spec, Z.shiftl_spec; [|lia].
-  apply orb_false_intro; (eapply Z_bounded_iff_bits_nonneg; [..|done]); bv_saturate; try lia.
-  - apply (Z.lt_le_trans _ (bv_modulus n1)); [lia|]. apply Z.pow_le_mono_r; lia.
-  - apply (Z.lt_le_trans _ (bv_modulus n2)); [lia|]. apply Z.pow_le_mono_r; lia.
-Qed.
+(* Note that we should always have n1 + n2 = n, but we use a parameter to avoid a type-level (_ + _) *)
+Program Definition bv_concat n {n1 n2} (b1 : bv n1) (b2 : bv n2) : bv n := (* SMT: concat *)
+  Z_to_bv n (Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2)).
 
 Definition bv_to_little_endian m n (z : Z) : list (bv n) :=
   (λ b, Z_to_bv n b) <$> Z_to_little_endian m (Z.of_N n) z.
@@ -549,6 +547,10 @@ Definition bv_mul_Z {n} (x : bv n) (y : Z) : bv n :=
 
 Definition bv_seq {n} (x : bv n) (len : Z) : list (bv n) :=
   (bv_add_Z x) <$> seqZ 0 len.
+
+(** * Operations on [bv n] and bool *)
+Definition bool_to_bv (n : N) (b : bool) : bv n :=
+  Z_to_bv n (bool_to_Z b).
 
 (** * Lemmas about [bv n] operations *)
 
@@ -732,12 +734,26 @@ Section unfolding.
     bv_signed (bv_extract s l b) = bv_swrap l (bv_unsigned b ≫ Z.of_N s).
   Proof. unfold bv_extract. rewrite Z_to_bv_signed. done. Qed.
 
-  Lemma bv_concat_unsigned n2 b1 (b2 : bv n2) :
-    bv_unsigned (bv_concat b1 b2) = Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2).
+  Lemma bv_concat_unsigned' m  n2 b1 (b2 : bv n2) :
+    bv_unsigned (bv_concat m b1 b2) = bv_wrap m (Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2)).
   Proof. done. Qed.
-  Lemma bv_concat_signed n2 b1 (b2 : bv n2) :
-    bv_signed (bv_concat b1 b2) = bv_swrap (n + n2) (Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2)).
-  Proof. done. Qed.
+  (* [bv_concat_unsigned'] is the version that we want, but it
+  only holds with a precondition. *)
+  Lemma bv_concat_unsigned m n2 b1 (b2 : bv n2) :
+    (m = n + n2)%N →
+    bv_unsigned (bv_concat m b1 b2) = Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2).
+  Proof.
+    intros ->. rewrite bv_concat_unsigned', bv_wrap_small; [done|].
+    apply Z_bounded_iff_bits_nonneg'; [lia | |].
+    { apply Z.lor_nonneg. bv_saturate. split; [|lia]. apply Z.shiftl_nonneg. lia. }
+    intros k ?. rewrite Z.lor_spec, Z.shiftl_spec; [|lia].
+    apply orb_false_intro; (eapply Z_bounded_iff_bits_nonneg; [..|done]); bv_saturate; try lia.
+    - apply (Z.lt_le_trans _ (bv_modulus n)); [lia|]. apply Z.pow_le_mono_r; lia.
+    - apply (Z.lt_le_trans _ (bv_modulus n2)); [lia|]. apply Z.pow_le_mono_r; lia.
+  Qed.
+  Lemma bv_concat_signed m n2 b1 (b2 : bv n2) :
+    bv_signed (bv_concat m b1 b2) = bv_swrap m (Z.lor (bv_unsigned b1 ≪ Z.of_N n2) (bv_unsigned b2)).
+  Proof. unfold bv_concat. rewrite Z_to_bv_signed. done. Qed.
 
   Lemma bv_add_Z_unsigned b z :
     bv_unsigned (bv_add_Z b z) = bv_wrap n (bv_unsigned b + z).
@@ -820,13 +836,12 @@ Section properties.
     bv_wrap_simplify_solve.
   Qed.
 
-  Lemma bv_concat_0 m b1 (b2 : bv m) :
+  Lemma bv_concat_0 m n2 b1 (b2 : bv n2) :
     bv_unsigned b1 = 0 →
-    bv_concat b1 b2 = bv_zero_extend (n + m) b2.
+    bv_concat m b1 b2 = bv_zero_extend m b2.
   Proof.
     intros Hb1. apply bv_eq.
-    rewrite bv_zero_extend_unsigned; [|lia].
-    by rewrite bv_concat_unsigned, Hb1, Z.shiftl_0_l, Z.lor_0_l.
+    by rewrite bv_zero_extend_unsigned', bv_concat_unsigned', Hb1, Z.shiftl_0_l, Z.lor_0_l.
   Qed.
 End properties.
 
@@ -901,6 +916,33 @@ Section bv_seq.
     - f_equal. lia.
   Qed.
 End bv_seq.
+
+(** ** Lemmas about [bv] and [bool] *)
+Section bv_bool.
+  Implicit Types (b : bool).
+
+  Lemma bool_to_bv_unsigned n b:
+    n ≠ 0%N →
+    bv_unsigned (bool_to_bv n b) = bool_to_Z b.
+  Proof.
+    intros ?. pose proof (bv_modulus_gt_1 n).
+    apply Z_to_bv_small. destruct b; simpl; lia.
+  Qed.
+
+  Lemma bv_extract_bool_to_bv n n2 b:
+    n ≠ 0%N → n2 ≠ 0%N →
+    bv_extract 0 n (bool_to_bv n2 b) = bool_to_bv n b.
+  Proof.
+    intros ??. apply bv_eq. pose proof (bv_modulus_gt_1 n).
+    rewrite bv_extract_unsigned, !bool_to_bv_unsigned, Z.shiftr_0_r by done.
+    rewrite bv_wrap_small; [done|]. destruct b; simpl; lia.
+  Qed.
+
+  Lemma bv_not_bool_to_bv b:
+    bv_not (bool_to_bv 1 b) = bool_to_bv 1 (negb b).
+  Proof. apply bv_eq. by destruct b. Qed.
+End bv_bool.
+
 
 (** * [bvn] *)
 Record bvn := BVN {
