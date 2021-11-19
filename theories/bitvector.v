@@ -288,6 +288,14 @@ Lemma Z_to_bv_small n z:
   bv_unsigned (Z_to_bv n z) = z.
 Proof. rewrite Z_to_bv_unsigned. apply bv_wrap_small. Qed.
 
+Lemma bv_unsigned_BV n z Hwf:
+  bv_unsigned (BV n z Hwf) = z.
+Proof. done. Qed.
+
+Lemma bv_signed_BV n z Hwf:
+  bv_signed (BV n z Hwf) = bv_swrap n z.
+Proof. done. Qed.
+
 Lemma bv_unsigned_in_range n (b : bv n):
   0 ≤ bv_unsigned b < bv_modulus n.
 Proof. apply bv_wf_in_range. apply bv_is_wf. Qed.
