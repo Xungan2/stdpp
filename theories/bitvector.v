@@ -117,6 +117,9 @@ Proof.
   unfold bv_swrap. rewrite bv_wrap_small; lia.
 Qed.
 
+Lemma bv_wrap_idemp n b : bv_wrap n (bv_wrap n b) = bv_wrap n b.
+Proof. unfold bv_wrap. by rewrite Zmod_mod. Qed.
+
 Definition bv_wrap_factor (n : N) (x z : Z) :=
   x = - z `div` bv_modulus n.
 
