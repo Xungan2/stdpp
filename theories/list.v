@@ -231,10 +231,6 @@ Global Instance list_join: MJoin list :=
 Definition mapM `{MBind M, MRet M} {A B} (f : A → M B) : list A → M (list B) :=
   fix go l :=
   match l with [] => mret [] | x :: l => y ← f x; k ← go l; mret (y :: k) end.
-Definition list_ap {A B} (fs : list (A → B)) (xs : list A) : list B :=
-  f ← fs;
-  x ← xs;
-  [f x].
 
 (** We define stronger variants of the map function that allow the mapped
 function to use the index of the elements. *)
