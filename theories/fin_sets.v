@@ -27,6 +27,13 @@ Definition set_map `{Elements A C, Singleton B D, Empty D, Union D}
 Typeclasses Opaque set_map.
 Global Instance: Params (@set_map) 8 := {}.
 
+Definition set_map_2 `{Elements A SA, Elements B SB, Singleton C SC, Empty SC, Union SC}
+    (f : A → B → C) (X : SA) (Y : SB) : SC :=
+  list_to_set (list_ap (f <$> elements X) (elements Y)).
+Typeclasses Opaque set_map_2.
+Global Instance: Params (@set_map_2) 12 := {}.
+
+
 Global Instance set_fresh `{Elements A C, Fresh A (list A)} : Fresh A C :=
   fresh ∘ elements.
 Typeclasses Opaque set_fresh.
@@ -551,6 +558,80 @@ Section infinite.
   Qed.
 End infinite.
 End fin_set.
+
+(* Properties of [set_map_2] *)
+Section map2.
+  Context `{FinSet A C}.
+  Context `{FinSet B D}.
+  Context `{Set_ K E}.
+
+  Lemma elem_of_set_map_2 (f : A → B → K) (X : C) (Y : D) (z : K) :
+    z ∈ set_map_2 (SC:=E) f X Y ↔ ∃ x y, z = f x y ∧ x ∈ X ∧ y ∈ Y.
+  Proof.
+    unfold set_map_2, list_ap.
+    rewrite elem_of_list_to_set.
+    rewrite list_fmap_bind.
+    rewrite elem_of_list_bind. set_unfold.
+    firstorder.
+  Qed.
+  Global Instance set_unfold_map_2 (f : A → B → K) (X : C) (Y : D) (P : A → Prop) (Q : B → Prop) z :
+    (∀ x, SetUnfoldElemOf x X (P x)) →
+    (∀ y, SetUnfoldElemOf y Y (Q y)) →
+    SetUnfoldElemOf z (set_map_2 (SC:=E) f X Y) (∃ x y, z = f x y ∧ P x ∧ Q y).
+  Proof. constructor. rewrite elem_of_set_map_2; naive_solver. Qed.
+
+  Global Instance set_map_2_proper :
+    Proper (pointwise_relation _ (pointwise_relation _ (=)) ==> (≡) ==> (≡) ==> (≡)) (set_map_2 (SA:=C) (SB:=D) (SC:=E)).
+  Proof. intros f g Hfg X1 X2 HX Y1 Y2 HY. set_unfold. intros z. by repeat f_equiv. Qed.
+  Global Instance set_map_2_mono :
+    Proper (pointwise_relation _ (pointwise_relation _ (=)) ==> (⊆) ==> (⊆) ==> (⊆)) (set_map_2 (SA:=C) (SB:=D) (SC:=E)).
+  Proof.
+    intros f g Hfg X1 X2 HX Y1 Y2 HY. set_unfold.
+    intros z. intros [x [y [-> [Hx Hy]]]].
+    exists x, y. split; eauto.
+    apply Hfg.
+  Qed.
+
+  Lemma set_map_2_empty_1 (f : A → B → K) (Y : D) :
+    set_map_2 (SA:=C) (SB:=D) (SC:=E) f ∅ Y = ∅.
+  Proof. unfold set_map_2. rewrite elements_empty. done. Qed.
+
+  Lemma set_map_2_empty_2 (f : A → B → K) (X : C) :
+    set_map_2 (SA:=C) (SB:=D) (SC:=E) f X ∅ = ∅.
+  Proof.
+    unfold set_map_2. rewrite elements_empty.
+    unfold list_ap. rewrite list_fmap_bind. simpl.
+    induction (elements X); simpl; eauto.
+  Qed.
+
+  Lemma set_map_2_union_1 (f : A → B → K) (X1 X2 : C) (Y : D) :
+    set_map_2 (SA:=C) (SB:=D) (SC:=E) f (X1 ∪ X2) Y
+    ≡ set_map_2 (SA:=C) (SB:=D) (SC:=E) f X1 Y
+    ∪ set_map_2 (SA:=C) (SB:=D) (SC:=E) f X2 Y.
+  Proof. set_solver. Qed.
+  Lemma set_map_2_union_2 (f : A → B → K) (X : C) (Y1 Y2 : D) :
+    set_map_2 (SA:=C) (SB:=D) (SC:=E) f X (Y1 ∪ Y2)
+    ≡ set_map_2 (SA:=C) (SB:=D) (SC:=E) f X Y1
+    ∪ set_map_2 (SA:=C) (SB:=D) (SC:=E) f X Y2.
+  Proof. set_solver. Qed.
+  (** This cannot be using [=] because [list_to_set_singleton] does not hold for [=]. *)
+  Lemma set_map_2_singleton (f : A → B → K) (x : A) (y : B):
+    set_map_2 (SA:=C) (SB:=D) (SC:=E) f {[x]} {[y]} ≡ {[f x y]}.
+  Proof. set_solver. Qed.
+
+
+  Lemma set_map_2_union_1_L `{!LeibnizEquiv E} (f : A → B → K) (X1 X2 : C) (Y : D) :
+    set_map_2 (SA:=C) (SB:=D) (SC:=E) f (X1 ∪ X2) Y
+    = set_map_2 (SA:=C) (SB:=D) (SC:=E) f X1 Y
+    ∪ set_map_2 (SA:=C) (SB:=D) (SC:=E) f X2 Y.
+  Proof. unfold_leibniz. apply set_map_2_union_1. Qed.
+  Lemma set_map_2_union_2_L `{!LeibnizEquiv E} (f : A → B → K) (X : C) (Y1 Y2 : D) :
+    set_map_2 (SA:=C) (SB:=D) (SC:=E) f X (Y1 ∪ Y2)
+    = set_map_2 (SA:=C) (SB:=D) (SC:=E) f X Y1
+    ∪ set_map_2 (SA:=C) (SB:=D) (SC:=E) f X Y2.
+  Proof. unfold_leibniz. apply set_map_2_union_2. Qed.
+End map2.
+
 
 Lemma size_set_seq `{FinSet nat C} start len :
   size (set_seq (C:=C) start len) = len.
