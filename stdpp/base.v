@@ -1069,7 +1069,8 @@ Notation "( x ⊎.)" := (disj_union x) (only parsing) : stdpp_scope.
 Notation "(.⊎ x )" := (λ y, disj_union y x) (only parsing) : stdpp_scope.
 
 Class SingletonMS A B := singletonMS: A → B.
-Global Hint Mode SingletonMS - ! : typeclass_instances.
+Global Hint Mode SingletonMS + ! : typeclass_instances.
+Global Hint Mode SingletonMS - + : typeclass_instances.
 Global Instance: Params (@singletonMS) 3 := {}.
 Notation "{[+ x +]}" := (singletonMS x)
   (at level 1, format "{[+  x  +]}") : stdpp_scope.
@@ -1091,7 +1092,8 @@ Class Lexico A := lexico: relation A.
 Global Hint Mode Lexico + : typeclass_instances.
 
 Class ElemOf A B := elem_of: A → B → Prop.
-Global Hint Mode ElemOf - ! : typeclass_instances.
+Global Hint Mode ElemOf + ! : typeclass_instances.
+Global Hint Mode ElemOf - + : typeclass_instances.
 Global Instance: Params (@elem_of) 3 := {}.
 Infix "∈" := elem_of (at level 70) : stdpp_scope.
 Notation "(∈)" := elem_of (only parsing) : stdpp_scope.
@@ -1126,9 +1128,11 @@ Global Hint Extern 0 (_ ## _) => symmetry; eassumption : core.
 Global Hint Extern 0 (_ ##* _) => symmetry; eassumption : core.
 
 Class Filter A B := filter: ∀ (P : A → Prop) `{∀ x, Decision (P x)}, B → B.
-Global Hint Mode Filter - ! : typeclass_instances.
+Global Hint Mode Filter + ! : typeclass_instances.
+Global Hint Mode Filter - + : typeclass_instances.
 
 Class UpClose A B := up_close : A → B.
+Global Hint Mode UpClose + ! : typeclass_instances.
 Global Hint Mode UpClose - + : typeclass_instances.
 Notation "↑ x" := (up_close x) (at level 20, format "↑ x").
 
@@ -1197,7 +1201,8 @@ Notation "'guard' P 'as' H ; z" := (mguard P (λ H, z))
 on maps. In the file [fin_maps] we will axiomatize finite maps.
 The function look up [m !! k] should yield the element at key [k] in [m]. *)
 Class Lookup (K A M : Type) := lookup: K → M → option A.
-Global Hint Mode Lookup - - ! : typeclass_instances.
+Global Hint Mode Lookup + + ! : typeclass_instances.
+Global Hint Mode Lookup - - + : typeclass_instances.
 Global Instance: Params (@lookup) 4 := {}.
 Notation "m !! i" := (lookup i m) (at level 20) : stdpp_scope.
 Notation "(!!)" := lookup (only parsing) : stdpp_scope.
@@ -1208,6 +1213,7 @@ Global Arguments lookup _ _ _ _ !_ !_ / : simpl nomatch, assert.
 (** The function [lookup_total] should be the total over-approximation
 of the partial [lookup] function. *)
 Class LookupTotal (K A M : Type) := lookup_total : K → M → A.
+Global Hint Mode LookupTotal + + ! : typeclass_instances.
 Global Hint Mode LookupTotal - - + : typeclass_instances.
 Global Instance: Params (@lookup_total) 4 := {}.
 Notation "m !!! i" := (lookup_total i m) (at level 20) : stdpp_scope.
@@ -1218,14 +1224,16 @@ Global Arguments lookup_total _ _ _ _ !_ !_ / : simpl nomatch, assert.
 
 (** The singleton map *)
 Class SingletonM K A M := singletonM: K → A → M.
-Global Hint Mode SingletonM - - ! : typeclass_instances.
+Global Hint Mode SingletonM + + ! : typeclass_instances.
+Global Hint Mode SingletonM - - + : typeclass_instances.
 Global Instance: Params (@singletonM) 5 := {}.
 Notation "{[ k := a ]}" := (singletonM k a) (at level 1) : stdpp_scope.
 
 (** The function insert [<[k:=a]>m] should update the element at key [k] with
 value [a] in [m]. *)
 Class Insert (K A M : Type) := insert: K → A → M → M.
-Global Hint Mode Insert - - ! : typeclass_instances.
+Global Hint Mode Insert + + ! : typeclass_instances.
+Global Hint Mode Insert - - + : typeclass_instances.
 Global Instance: Params (@insert) 5 := {}.
 Notation "<[ k := a ]>" := (insert k a)
   (at level 5, right associativity, format "<[ k := a ]>") : stdpp_scope.
@@ -1304,14 +1312,16 @@ Notation "{[ k1 := a1 ; k2 := a2 ; k3 := a3 ; k4 := a4 ; k5 := a5 ; k6 := a6 ; k
 [m]. If the key [k] is not a member of [m], the original map should be
 returned. *)
 Class Delete (K M : Type) := delete: K → M → M.
-Global Hint Mode Delete - ! : typeclass_instances.
+Global Hint Mode Delete + ! : typeclass_instances.
+Global Hint Mode Delete - + : typeclass_instances.
 Global Instance: Params (@delete) 4 := {}.
 Global Arguments delete _ _ _ !_ !_ / : simpl nomatch, assert.
 
 (** The function [alter f k m] should update the value at key [k] using the
 function [f], which is called with the original value. *)
 Class Alter (K A M : Type) := alter: (A → A) → K → M → M.
-Global Hint Mode Alter - - ! : typeclass_instances.
+Global Hint Mode Alter + + ! : typeclass_instances.
+Global Hint Mode Alter - - + : typeclass_instances.
 Global Instance: Params (@alter) 4 := {}.
 Global Arguments alter {_ _ _ _} _ !_ !_ / : simpl nomatch, assert.
 
@@ -1321,7 +1331,8 @@ if [k] is not a member of [m]. The value at [k] should be deleted if [f]
 yields [None]. *)
 Class PartialAlter (K A M : Type) :=
   partial_alter: (option A → option A) → K → M → M.
-Global Hint Mode PartialAlter - - ! : typeclass_instances.
+Global Hint Mode PartialAlter + + ! : typeclass_instances.
+Global Hint Mode PartialAlter - - + : typeclass_instances.
 Global Instance: Params (@partial_alter) 4 := {}.
 Global Arguments partial_alter _ _ _ _ _ !_ !_ / : simpl nomatch, assert.
 
@@ -1348,20 +1359,23 @@ and [m2] using the function [f] to combine values of members that are in
 both [m1] and [m2]. *)
 Class UnionWith (A M : Type) :=
   union_with: (A → A → option A) → M → M → M.
-Global Hint Mode UnionWith - ! : typeclass_instances.
+Global Hint Mode UnionWith + ! : typeclass_instances.
+Global Hint Mode UnionWith - + : typeclass_instances.
 Global Instance: Params (@union_with) 3 := {}.
 Global Arguments union_with {_ _ _} _ !_ !_ / : simpl nomatch, assert.
 
 (** Similarly for intersection and difference. *)
 Class IntersectionWith (A M : Type) :=
   intersection_with: (A → A → option A) → M → M → M.
-Global Hint Mode IntersectionWith - ! : typeclass_instances.
+Global Hint Mode IntersectionWith + ! : typeclass_instances.
+Global Hint Mode IntersectionWith - + : typeclass_instances.
 Global Instance: Params (@intersection_with) 3 := {}.
 Global Arguments intersection_with {_ _ _} _ !_ !_ / : simpl nomatch, assert.
 
 Class DifferenceWith (A M : Type) :=
   difference_with: (A → A → option A) → M → M → M.
-Global Hint Mode DifferenceWith - ! : typeclass_instances.
+Global Hint Mode DifferenceWith + ! : typeclass_instances.
+Global Hint Mode DifferenceWith - + : typeclass_instances.
 Global Instance: Params (@difference_with) 3 := {}.
 Global Arguments difference_with {_ _ _} _ !_ !_ / : simpl nomatch, assert.
 
@@ -1453,6 +1467,7 @@ Global Hint Mode TopSet - + - - - - - - - : typeclass_instances.
 enumerated as a list. These elements, given by the [elements] function, may be
 in any order and should not contain duplicates. *)
 Class Elements A C := elements: C → list A.
+Global Hint Mode Elements + ! : typeclass_instances.
 Global Hint Mode Elements - + : typeclass_instances.
 Global Instance: Params (@elements) 3 := {}.
 
@@ -1534,6 +1549,7 @@ aforementioned [fresh] function on finite sets that respects set equality.
 Instead of instantiating [Infinite] directly, consider using [max_infinite] or
 [inj_infinite] from the [infinite] module. *)
 Class Fresh A C := fresh: C → A.
+Global Hint Mode Fresh + ! : typeclass_instances.
 Global Hint Mode Fresh - + : typeclass_instances.
 Global Instance: Params (@fresh) 3 := {}.
 Global Arguments fresh : simpl never.
