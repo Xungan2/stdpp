@@ -27,8 +27,8 @@ which enables us to give a generic implementation of [union_with],
 [intersection_with], and [difference_with]. *)
 
 Class FinMapToList K A M := map_to_list: M → list (K * A).
-Global Hint Mode FinMapToList ! - - : typeclass_instances.
-Global Hint Mode FinMapToList - - ! : typeclass_instances.
+Global Hint Mode FinMapToList + - - : typeclass_instances.
+Global Hint Mode FinMapToList - - + : typeclass_instances.
 
 (** The function [diag_None f] is used in the specification and lemmas of
 [merge f]. It lifts a function [f : option A → option B → option C] by returning
