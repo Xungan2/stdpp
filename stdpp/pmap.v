@@ -186,7 +186,7 @@ Proof.
       { left; exists (i' ~ 0). by rewrite Pos.reverse_xO, (assoc_L _). }
       destruct (IHr (j~1) acc) as [(i'&->&?)|?]; auto.
       left; exists (i' ~ 1). by rewrite Pos.reverse_xI, (assoc_L _). }
-  revert t j i acc. assert (∀ t j i acc,
+  revert t j i acc. assert (∀ (t : Pmap_raw A) j i acc,
     (i, x) ∈ acc → (i, x) ∈ Pto_list_raw j t acc) as help.
   { intros t; induction t as [|[y|] l IHl r IHr]; intros j i acc;
       simpl; rewrite ?elem_of_cons; auto. }

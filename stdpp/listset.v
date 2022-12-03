@@ -24,7 +24,7 @@ Proof.
   - by apply elem_of_list_singleton.
   - intros [?] [?]. apply elem_of_app.
 Qed.
-Lemma listset_empty_alt X : X ≡ ∅ ↔ listset_car X = [].
+Lemma listset_empty_alt (X : listset A) : X ≡ ∅ ↔ listset_car X = [].
 Proof.
   destruct X as [l]; split; [|by intros; simplify_eq/=].
   rewrite elem_of_equiv_empty; intros Hl.
