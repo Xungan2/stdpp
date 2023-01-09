@@ -443,6 +443,10 @@ Module Z.
   Global Instance lt_pi x y : ProofIrrel (x < y).
   Proof. unfold Z.lt. apply _. Qed.
 
+  (** Alternative for [Z.to_nat] that returns [None] for negative inputs. *)
+  Definition to_onat (n : Z) : option nat :=
+    if bool_decide (0 ≤ n)%Z then Some (Z.to_nat n) else None.
+
   Global Instance le_po : PartialOrder (≤).
   Proof.
     repeat split; red; [apply Z.le_refl | apply Z.le_trans | apply Z.le_antisymm].
@@ -541,6 +545,49 @@ Module Z.
 
   Lemma opp_lnot a : -a - 1 = Z.lnot a.
   Proof. pose proof (Z.add_lnot_diag a). lia. Qed.
+
+  Lemma nat_to_Z_to_onat (n : nat) :
+    to_onat (Z.of_nat n) = Some n.
+  Proof.
+    unfold to_onat. case_bool_decide.
+    - rewrite Nat2Z.id. done.
+    - lia.
+  Qed.
+  Lemma to_onat_Some n m :
+    to_onat n = Some m → n = Z.of_nat m.
+  Proof.
+    unfold to_onat. case_bool_decide. 2:done.
+    intros [= <-]. rewrite Z2Nat.id; done.
+  Qed.
+  Lemma to_onat_None n :
+    to_onat n = None → n < 0.
+  Proof.
+    unfold to_onat. case_bool_decide. 1:done. lia.
+  Qed.
+  Lemma to_onat_nonneg n :
+    0 ≤ n → to_onat n = Some (Z.to_nat n).
+  Proof.
+    unfold to_onat. case_bool_decide. 2:lia. done.
+  Qed.
+  Lemma to_onat_neg n :
+    n < 0 → to_onat n = None.
+  Proof.
+    unfold to_onat. case_bool_decide. 1:lia. done.
+  Qed.
+
+  Ltac case_to_onat :=
+  match goal with
+  | H : context [Z.to_onat ?i] |- _ =>
+    destruct (decide (0 ≤ i)%Z);
+    [ rewrite (Z.to_onat_nonneg i) in H by done
+    | rewrite (Z.to_onat_neg i) in H by lia
+    ]
+  | |- context [Z.to_onat ?i] =>
+    destruct (decide (0 ≤ i)%Z);
+    [ rewrite (Z.to_onat_nonneg i) by done
+    | rewrite (Z.to_onat_neg i) by lia
+    ]
+  end.
 End Z.
 
 Module Nat2Z.
