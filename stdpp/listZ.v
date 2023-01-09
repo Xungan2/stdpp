@@ -24,6 +24,11 @@ Global Instance: Params (@takeZ) 1 := {}.
 Definition dropZ {A} (i : Z) (l : list A) := drop (Z.to_nat i) l.
 Global Instance: Params (@dropZ) 1 := {}.
 
+(** The function [replicate n x] generates a list with length [n] of elements
+with value [x] For negative [n] the list is empty.. *)
+Definition replicateZ {A} (n : Z) (x : A) : list A := replicate (Z.to_nat n) x.
+Global Instance: Params (@replicateZ) 2 := {}.
+
 (** Local helpers *)
 (* FIXME can we somehow export this without overwriting other hooks the user
 might have set up? *)
@@ -526,9 +531,82 @@ Proof.
   rewrite insert_take_drop by lia. repeat f_equal. lia.
 Qed.
 
+(** ** Properties of the [replicateZ] function *)
+Lemma replicateZ_lengthZ n x : 0 ≤ n → lengthZ (replicateZ n x) = n.
+Proof. unfold lengthZ, replicateZ. rewrite replicate_length. lia. Qed.
+Lemma lookupZ_replicateZ n x y i :
+  replicateZ n x !! i = Some y ↔ y = x ∧ 0 ≤ i < n.
+Proof.
+  unfold replicateZ. rewrite lookupZ_eq. Z.case_to_onat; simpl.
+  2:{ naive_solver lia. }
+  rewrite lookup_replicate. naive_solver lia.
+Qed.
+Lemma elem_of_replicateZ n x y : y ∈ replicateZ n x ↔ y = x ∧ n > 0.
+Proof.
+  rewrite elem_of_list_lookupZ.
+  setoid_rewrite lookupZ_replicateZ; naive_solver eauto with lia.
+Qed.
+Lemma lookupZ_replicateZ_1 n x y i :
+  replicateZ n x !! i = Some y → y = x ∧ 0 ≤ i < n.
+Proof. by rewrite lookupZ_replicateZ. Qed.
+Lemma lookupZ_replicateZ_2 n x i : 0 ≤ i < n → replicateZ n x !! i = Some x.
+Proof. by rewrite lookupZ_replicateZ. Qed.
+Lemma lookupZ_replicateZ_None n x i : (i < 0 ∨ n ≤ i) ↔ replicateZ n x !! i = None.
+Proof.
+  unfold replicateZ. rewrite lookupZ_eq. Z.case_to_onat; simpl.
+  2:{ naive_solver lia. }
+  rewrite <-lookup_replicate_None. naive_solver lia.
+Qed.
+Lemma insertZ_replicateZ x n i : <[i:=x]>(replicateZ n x) = replicateZ n x.
+Proof. rewrite insertZ_eq. Z.case_to_onat; simpl. 2:done. apply insert_replicate. Qed.
+Lemma insertZ_replicateZ_lt x y n i :
+  0 ≤ i < n →
+  <[i:=y]>(replicateZ n x) = replicateZ i x ++ y :: replicateZ (n - i - 1) x.
+Proof.
+  intros. rewrite insertZ_eq, Z.to_onat_nonneg by lia. simpl.
+  unfold replicateZ. rewrite insert_replicate_lt by lia.
+  repeat f_equal; lia.
+Qed.
+Lemma elem_of_replicateZ_inv x n y : x ∈ replicateZ n y → x = y.
+Proof. apply elem_of_replicate_inv. Qed.
+Lemma replicateZ_succ n x : 0 ≤ n → replicateZ (Z.succ n) x = x :: replicateZ n x.
+Proof. unfold replicateZ. rewrite <-replicate_S. intros. f_equal. lia. Qed.
+Lemma replicateZ_succ_end n x : 0 ≤ n → replicateZ (Z.succ n) x = replicateZ n x ++ [x].
+Proof. unfold replicateZ. rewrite <-replicate_S_end. intros. f_equal. lia. Qed.
+Lemma replicateZ_add n m x :
+  0 ≤ n →
+  0 ≤ m →
+  replicateZ (n + m) x = replicateZ n x ++ replicateZ m x.
+Proof. intros. unfold replicateZ. rewrite <-replicate_add. f_equal. lia. Qed.
+Lemma replicateZ_cons_app n x :
+  x :: replicateZ n x = replicateZ n x ++ [x].
+Proof. apply replicate_cons_app. Qed.
+Lemma takeZ_replicateZ n m x : takeZ n (replicateZ m x) = replicateZ (Z.min n m) x.
+Proof. unfold takeZ, replicateZ. rewrite take_replicate. f_equal. lia. Qed.
+Lemma takeZ_replicateZ_add n m x : 0 ≤ m → takeZ n (replicateZ (n + m) x) = replicateZ n x.
+Proof. rewrite takeZ_replicateZ. intros. f_equal. lia. Qed.
+Lemma dropZ_replicateZ n m x : 0 ≤ n → dropZ n (replicateZ m x) = replicateZ (m - n) x.
+Proof. unfold dropZ, replicateZ. rewrite drop_replicate. intros. f_equal. lia. Qed.
+Lemma dropZ_replicateZ_add n m x : 0 ≤ n → dropZ n (replicateZ (n + m) x) = replicateZ m x.
+Proof. intros. rewrite dropZ_replicateZ by done. f_equal. lia. Qed.
+Lemma replicateZ_as_elem_of x n l :
+  replicateZ n x = l ↔ lengthZ l = 0 `max` n ∧ ∀ y, y ∈ l → y = x.
+Proof.
+  unfold replicateZ. rewrite replicate_as_elem_of. naive_solver lia.
+Qed.
+Lemma reverse_replicateZ n x : reverse (replicateZ n x) = replicateZ n x.
+Proof. apply reverse_replicate. Qed.
+Lemma tail_replicateZ x n : tail (replicateZ n x) = replicateZ (Z.pred n) x.
+Proof. unfold replicateZ. rewrite tail_replicate. f_equal. lia. Qed.
+Lemma head_replicateZ_Some x n : 1 ≤ n → head (replicateZ n x) = Some x.
+Proof. unfold replicateZ. intros. rewrite head_replicate_Some by lia. done. Qed.
+
 (** ** Properties of the [Permutation] predicate *)
 Global Instance lengthZ_Permutation_proper : Proper ((≡ₚ) ==> (=)) (@lengthZ A).
 Proof. unfold lengthZ. intros ?? ->. done. Qed.
+
+Lemma replicateZ_Permutation n x l : replicateZ n x ≡ₚ l → replicateZ n x = l.
+Proof. apply replicate_Permutation. Qed.
 
 Lemma Permutation_injZ l1 l2 :
   Permutation l1 l2 ↔
@@ -636,11 +714,22 @@ Section Forall_Exists.
     rewrite insertZ_eq. Z.case_to_onat; simpl. 2:by auto.
     apply Forall_insert.
   Qed.
+  Lemma Forall_replicateZ n x : P x → Forall P (replicateZ n x).
+  Proof. apply Forall_replicate. Qed.
+  Lemma Forall_replicateZ_eq n (x : A) : Forall (x =.) (replicateZ n x).
+  Proof using -(P). apply Forall_replicate_eq. Qed.
   Lemma Forall_takeZ n l : Forall P l → Forall P (takeZ n l).
   Proof. unfold takeZ. apply Forall_take. Qed.
   Lemma Forall_drop n l : Forall P l → Forall P (dropZ n l).
   Proof. unfold dropZ. apply Forall_drop. Qed.
 End Forall_Exists.
+
+Lemma replicateZ_as_Forall (x : A) n l :
+  replicateZ n x = l ↔ lengthZ l = 0 `max` n ∧ Forall (x =.) l.
+Proof. rewrite replicateZ_as_elem_of, Forall_forall. naive_solver. Qed.
+Lemma replicateZ_as_Forall_2 (x : A) n l :
+  0 ≤ n → lengthZ l = n → Forall (x =.) l → replicateZ n x = l.
+Proof. intros. eapply replicateZ_as_Forall. naive_solver lia. Qed.
 
 (** Setoids *)
 Section setoid.
@@ -676,6 +765,8 @@ Section setoid.
   Proof.
     intros ?? EQx ?? EQl. rewrite !insertZ_eq. Z.case_to_onat; simpl; repeat f_equiv; done.
   Qed.
+  Global Instance replicateZ_proper n : Proper ((≡@{A}) ==> (≡)) (replicateZ n).
+  Proof. solve_proper. Qed.
 End setoid.
 
 End general_properties.
@@ -689,6 +780,8 @@ Section fmap.
   Lemma fmap_lengthZ l : lengthZ (f <$> l) = lengthZ l.
   Proof. unfold lengthZ. rewrite fmap_length. done. Qed.
 
+  Lemma fmap_replicateZ n x :  f <$> replicateZ n x = replicateZ n (f x).
+  Proof. apply fmap_replicate. Qed.
   Lemma fmap_takeZ n l : f <$> takeZ n l = takeZ n (f <$> l).
   Proof. unfold takeZ. apply fmap_take. Qed.
   Lemma fmap_dropZ n l : f <$> dropZ n l = dropZ n (f <$> l).
@@ -798,6 +891,19 @@ Section zip_with.
     rewrite !insertZ_eq. Z.case_to_onat; simpl. 2:done.
     apply insert_zip_with.
   Qed.
+
+  Lemma zip_with_replicateZ n x y :
+    zip_with f (replicateZ n x) (replicateZ n y) = replicateZ n (f x y).
+  Proof. apply zip_with_replicate. Qed.
+  Lemma zip_with_replicateZ_l n x k :
+    lengthZ k ≤ n → zip_with f (replicateZ n x) k = f x <$> k.
+  Proof. intros. unfold replicateZ. rewrite zip_with_replicate_l by lia. done. Qed.
+  Lemma zip_with_replicateZ_r n y l :
+    lengthZ l ≤ n → zip_with f l (replicateZ n y) = flip f y <$> l.
+  Proof. intros. unfold replicateZ. rewrite zip_with_replicate_r by lia. done. Qed.
+  Lemma zip_with_replicateZ_r_eq n y l :
+    lengthZ l = n → zip_with f l (replicateZ n y) = flip f y <$> l.
+  Proof. intros; apply zip_with_replicateZ_r; lia. Qed.
 
   Lemma zip_with_takeZ n l k :
     takeZ n (zip_with f l k) = zip_with f (takeZ n l) (takeZ n k).
