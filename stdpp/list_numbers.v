@@ -1,6 +1,7 @@
 (** This file collects general purpose definitions and theorems on
 lists of numbers that are not in the Coq standard library. *)
 From stdpp Require Export list.
+From stdpp Require Import listZ.
 From stdpp Require Import options.
 
 (** * Definitions *)
@@ -119,6 +120,19 @@ Section seqZ.
   Implicit Types (m n : Z) (i j : nat).
   Local Open Scope Z_scope.
 
+  Lemma seqZ_seq m n : 0 ≤ m → seqZ m n = Z.of_nat <$> seq (Z.to_nat m) (Z.to_nat n).
+  Proof.
+    intros. unfold seqZ. replace (Z.to_nat m) with (Z.to_nat m + 0)%nat by lia.
+    rewrite <-fmap_add_seq, <-list_fmap_compose.
+    apply list_fmap_ext. intros ?? ?. simpl. lia.
+  Qed.
+  Lemma seq_seqZ (m n : nat) : seq m n = Z.to_nat <$> seqZ (Z.of_nat m) (Z.of_nat n).
+  Proof.
+    rewrite seqZ_seq by lia. rewrite <-list_fmap_compose.
+    rewrite <-(list_fmap_id (seq m n)). rewrite !Nat2Z.id.
+    apply list_fmap_ext. intros ?? ?. simpl. lia.
+  Qed.
+
   Lemma seqZ_nil m n : n ≤ 0 → seqZ m n = [].
   Proof. by destruct n. Qed.
   Lemma seqZ_cons m n : 0 < n → seqZ m n = m :: seqZ (Z.succ m) (Z.pred n).
@@ -128,8 +142,17 @@ Section seqZ.
     rewrite <-fmap_S_seq, <-list_fmap_compose.
     apply map_ext; naive_solver lia.
   Qed.
+  Lemma seqZ_singleton m : seqZ m 1 = [m].
+  Proof. done. Qed.
+
+  Lemma seqZ_succ m n : 0 ≤ n → seqZ m (Z.succ n) = m :: seqZ (Z.succ m) n.
+  Proof. intros. rewrite seqZ_cons by lia. repeat f_equal. lia. Qed.
+
   Lemma seqZ_length m n : length (seqZ m n) = Z.to_nat n.
   Proof. unfold seqZ; by rewrite fmap_length, seq_length. Qed.
+  Lemma seqZ_lengthZ m n : 0 ≤ n → lengthZ (seqZ m n) = n.
+  Proof. unfold lengthZ. rewrite seqZ_length. lia. Qed.
+
   Lemma fmap_add_seqZ m m' n : Z.add m <$> seqZ m' n = seqZ (m + m') n.
   Proof.
     revert m'. induction n as [|n ? IH|] using (Z.succ_pred_induction 0); intros m'.
@@ -165,6 +188,26 @@ Section seqZ.
     - rewrite lookup_seqZ_ge by lia. naive_solver lia.
     - rewrite lookup_seqZ_lt by lia. naive_solver lia.
   Qed.
+
+  Lemma lookupZ_seqZ_Some (m n i : Z) : 0 ≤ i < n → seqZ m n !! i = Some (m + i).
+  Proof.
+    rewrite lookupZ_eq. Z.case_to_onat; simpl. 2:lia.
+    intros. rewrite lookup_seqZ_lt by lia. f_equal. lia.
+  Qed.
+  Lemma lookupZ_seqZ_None (m n i : Z) : i < 0 ∨ n ≤ i → seqZ m n !! i = None.
+  Proof.
+    rewrite lookupZ_eq. Z.case_to_onat; simpl. 2:done.
+    intros. apply lookup_seqZ_ge. lia.
+  Qed.
+  Lemma lookupZ_seqZ (m n i m' : Z) : seqZ m n !! i = Some m' ↔ m' = m + i ∧ 0 ≤ i < n.
+  Proof.
+    destruct (decide (i < 0)).
+    { rewrite lookupZ_seqZ_None by lia. naive_solver lia. }
+    destruct (Z_le_gt_dec n i).
+    - rewrite lookupZ_seqZ_None by lia. naive_solver lia.
+    - rewrite lookupZ_seqZ_Some by lia. naive_solver lia.
+  Qed.
+
   Lemma NoDup_seqZ m n : NoDup (seqZ m n).
   Proof. apply NoDup_fmap_2, NoDup_seq. intros ???; lia. Qed.
 

@@ -36,10 +36,10 @@ Implicit Types x y z : A.
 Implicit Types l : list A.
 Implicit Types i j : Z.
 
-Local Lemma lookupZ_eq l i :
+Lemma lookupZ_eq l i :
   l !! i = (Z.to_onat i) ≫= (λ m, l !! m).
 Proof. done. Qed.
-Local Lemma insertZ_eq l i x :
+Lemma insertZ_eq l i x :
   <[i:=x]> l = from_option (λ n, insert n x l) l (Z.to_onat i).
 Proof. done. Qed.
 
