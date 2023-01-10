@@ -2135,6 +2135,12 @@ Proof. rewrite <-(take_drop n l) at 2. apply prefix_app_r. done. Qed.
 Lemma prefix_lookup l1 l2 i x :
   l1 !! i = Some x → l1 `prefix_of` l2 → l2 !! i = Some x.
 Proof. intros ? [k ->]. rewrite lookup_app_l; eauto using lookup_lt_Some. Qed.
+Lemma prefix_lookup_lt l1 l2 i :
+  i < length l1 → l1 `prefix_of` l2 → l1 !! i = l2 !! i.
+Proof.
+  intros Hlt Hprefix. apply lookup_lt_is_Some_2 in Hlt as [? Hlookup].
+  rewrite Hlookup. eapply prefix_lookup in Hlookup; eauto.
+Qed.
 Lemma prefix_length l1 l2 : l1 `prefix_of` l2 → length l1 ≤ length l2.
 Proof. intros [? ->]. rewrite app_length. lia. Qed.
 Lemma prefix_snoc_not l x : ¬l ++ [x] `prefix_of` l.
@@ -2179,6 +2185,18 @@ Lemma prefix_not_elem_of_app_cons_inv x y l1 l2 k1 k2 :
 Proof.
   intros Hin1 Hin2 [k Hle]. rewrite <-(assoc_L (++)) in Hle.
   apply not_elem_of_app_cons_inv_l in Hle; [|done..]. unfold prefix. naive_solver.
+Qed.
+
+Lemma list_prefix_eq l1 l2 :
+  l1 `prefix_of` l2 → length l2 ≤ length l1 → l1 = l2.
+Proof.
+  intros Hprefix Hlen.
+  assert (length l1 = length l2).
+  { apply prefix_length in Hprefix; lia. }
+  eapply list_eq_same_length; [ done | done | ].
+  intros i x y ? Hlookup1 Hlookup2.
+  eapply prefix_lookup in Hlookup1; eauto.
+  congruence.
 Qed.
 
 Section prefix_ops.
