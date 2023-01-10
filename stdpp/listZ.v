@@ -731,9 +731,135 @@ Lemma replicateZ_as_Forall_2 (x : A) n l :
   0 ≤ n → lengthZ l = n → Forall (x =.) l → replicateZ n x = l.
 Proof. intros. eapply replicateZ_as_Forall. naive_solver lia. Qed.
 
+End general_properties.
+
+(** ** Properties of the [Forall2] predicate *)
+Lemma Forall2_same_lengthZ {A B} (l : list A) (k : list B) :
+  Forall2 (λ _ _, True) l k ↔ lengthZ l = lengthZ k.
+Proof. rewrite Forall2_same_length. unfold lengthZ. naive_solver lia. Qed.
+
+Section Forall2.
+  Context {A B} (P : A → B → Prop).
+  Implicit Types x : A.
+  Implicit Types y : B.
+  Implicit Types l : list A.
+  Implicit Types k : list B.
+  Implicit Types i j : Z.
+
+  Lemma Forall2_lengthZ l k : Forall2 P l k → lengthZ l = lengthZ k.
+  Proof. intros ?%Forall2_length. unfold lengthZ. lia. Qed.
+  Lemma Forall2_lengthZ_l l k n : Forall2 P l k → lengthZ l = n → lengthZ k = n.
+  Proof. intros ? <-; symmetry. by apply Forall2_lengthZ. Qed.
+  Lemma Forall2_lengthZ_r l k n : Forall2 P l k → lengthZ k = n → lengthZ l = n.
+  Proof. intros ? <-. by apply Forall2_lengthZ. Qed.
+
+  Lemma Forall2Z_true l k : (∀ x y, P x y) → lengthZ l = lengthZ k → Forall2 P l k.
+  Proof. rewrite <-Forall2_same_lengthZ. induction 2; naive_solver. Qed.
+
+  Lemma Forall_Forall2Z_l l k :
+    lengthZ l = lengthZ k → Forall (λ x, ∀ y, P x y) l → Forall2 P l k.
+  Proof. rewrite <-Forall2_same_lengthZ. induction 1; inversion 1; auto. Qed.
+  Lemma Forall_Forall2Z_r l k :
+    lengthZ l = lengthZ k → Forall (λ y, ∀ x, P x y) k → Forall2 P l k.
+  Proof. rewrite <-Forall2_same_lengthZ. induction 1; inversion 1; auto. Qed.
+
+  Lemma Forall2Z_app_l l1 l2 k :
+    Forall2 P l1 (takeZ (lengthZ l1) k) → Forall2 P l2 (dropZ (lengthZ l1) k) →
+    Forall2 P (l1 ++ l2) k.
+  Proof. intros. rewrite <-(takeZ_dropZ (lengthZ l1) k). by apply Forall2_app. Qed.
+  Lemma Forall2Z_app_r l k1 k2 :
+    Forall2 P (takeZ (lengthZ k1) l) k1 → Forall2 P (dropZ (lengthZ k1) l) k2 →
+    Forall2 P l (k1 ++ k2).
+  Proof. intros. rewrite <-(takeZ_dropZ (lengthZ k1) l). by apply Forall2_app. Qed.
+  Lemma Forall2Z_app_inv l1 l2 k1 k2 :
+    lengthZ l1 = lengthZ k1 →
+    Forall2 P (l1 ++ l2) (k1 ++ k2) → Forall2 P l1 k1 ∧ Forall2 P l2 k2.
+  Proof.
+    rewrite <-Forall2_same_lengthZ. induction 1; inversion 1; naive_solver.
+  Qed.
+
+  Lemma Forall2_takeZ l k n : Forall2 P l k → Forall2 P (takeZ n l) (takeZ n k).
+  Proof. apply Forall2_take. Qed.
+  Lemma Forall2_dropZ l k n : Forall2 P l k → Forall2 P (dropZ n l) (dropZ n k).
+  Proof. apply Forall2_drop. Qed.
+
+  Lemma Forall2_lookupZ l k :
+    Forall2 P l k ↔ ∀ i, option_Forall2 P (l !! i) (k !! i).
+  Proof.
+    rewrite Forall2_lookup. split; intros Hl i.
+    - generalize (Hl (Z.to_nat i)); clear Hl.
+      rewrite !lookupZ_eq; Z.case_to_onat; simpl.
+      2: by auto using None_Forall2.
+      done.
+    - generalize (Hl (Z.of_nat i)); clear Hl.
+      rewrite !lookupZ_of_nat. done.
+  Qed.
+  Lemma Forall2_lookupZ_lr l k i x y :
+    Forall2 P l k → l !! i = Some x → k !! i = Some y → P x y.
+  Proof. rewrite Forall2_lookupZ; intros H; destruct (H i); naive_solver. Qed.
+  Lemma Forall2_lookupZ_l l k i x :
+    Forall2 P l k → l !! i = Some x → ∃ y, k !! i = Some y ∧ P x y.
+  Proof. rewrite Forall2_lookupZ; intros H; destruct (H i); naive_solver. Qed.
+  Lemma Forall2_lookup_r l k i y :
+    Forall2 P l k → k !! i = Some y → ∃ x, l !! i = Some x ∧ P x y.
+  Proof. rewrite Forall2_lookupZ; intros H; destruct (H i); naive_solver. Qed.
+  Lemma Forall2_same_lengthZ_lookup_2 l k :
+    lengthZ l = lengthZ k →
+    (∀ i x y, l !! i = Some x → k !! i = Some y → P x y) → Forall2 P l k.
+  Proof.
+    intros Hlen Hi. eapply Forall2_same_length_lookup_2. 1:lia.
+    intros i x y. generalize (Hi (Z.of_nat i) x y). clear Hi.
+    rewrite !lookupZ_of_nat. done.
+  Qed.
+  Lemma Forall2_same_lengthZ_lookup l k :
+    Forall2 P l k ↔
+      lengthZ l = lengthZ k ∧
+      (∀ i x y, l !! i = Some x → k !! i = Some y → P x y).
+  Proof.
+    naive_solver eauto using Forall2_lengthZ,
+      Forall2_lookupZ_lr, Forall2_same_lengthZ_lookup_2.
+  Qed.
+
+  Lemma Forall2_insertZ l k x y i :
+    Forall2 P l k → P x y → Forall2 P (<[i:=x]> l) (<[i:=y]> k).
+  Proof. rewrite !insertZ_eq. Z.case_to_onat; simpl. 2:done. apply Forall2_insert. Qed.
+
+  Lemma Forall2_replicateZ_l k n x :
+    lengthZ k = n → Forall (P x) k → Forall2 P (replicateZ n x) k.
+  Proof. intros <-. apply Forall2_replicate_l. lia. Qed.
+  Lemma Forall2_replicateZ_r l n y :
+    lengthZ l = n → Forall (flip P y) l → Forall2 P l (replicateZ n y).
+  Proof. intros <-. apply Forall2_replicate_r. lia. Qed.
+  Lemma Forall2_replicateZ n x y :
+    P x y → Forall2 P (replicateZ n x) (replicateZ n y).
+  Proof. apply Forall2_replicate. Qed.
+End Forall2.
+
+Section Forall2_proper.
+  Context  {A} (R : relation A).
+  Implicit Types i j : Z.
+
+  Global Instance: Proper (Forall2 R ==> (=)) lengthZ.
+  Proof. repeat intro. eauto using Forall2_lengthZ. Qed.
+  Global Instance: ∀ n, Proper (Forall2 R ==> Forall2 R) (takeZ n).
+  Proof. repeat intro. eauto using Forall2_takeZ. Qed.
+  Global Instance: ∀ n, Proper (Forall2 R ==> Forall2 R) (dropZ n).
+  Proof. repeat intro. eauto using Forall2_dropZ. Qed.
+
+  Global Instance: ∀ i, Proper (Forall2 R ==> option_Forall2 R) (lookup i).
+  Proof. repeat intro. by apply Forall2_lookupZ. Qed.
+  Global Instance: ∀ i, Proper (R ==> Forall2 R ==> Forall2 R) (insert i).
+  Proof. repeat intro. eauto using Forall2_insertZ. Qed.
+
+  Global Instance: ∀ n, Proper (R ==> Forall2 R) (replicateZ n).
+  Proof. repeat intro. eauto using Forall2_replicateZ. Qed.
+End Forall2_proper.
+
 (** Setoids *)
 Section setoid.
   Context `{Equiv A}.
+  Implicit Types l k : list A.
+  Implicit Types i j : Z.
 
   Lemma list_equiv_lookupZ `{!Equivalence (≡@{A})} l k :
     l ≡ k ↔ ∀ i, l !! i ≡ k !! i.
@@ -768,8 +894,6 @@ Section setoid.
   Global Instance replicateZ_proper n : Proper ((≡@{A}) ==> (≡)) (replicateZ n).
   Proof. solve_proper. Qed.
 End setoid.
-
-End general_properties.
 
 (** * Properties of the monadic operations *)
 Section fmap.
