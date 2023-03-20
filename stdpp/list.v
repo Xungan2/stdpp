@@ -1478,8 +1478,8 @@ Lemma replicate_false βs n : length βs = n → replicate n false =.>* βs.
 Proof. intros <-. by induction βs; simpl; constructor. Qed.
 Lemma tail_replicate x n : tail (replicate n x) = replicate (pred n) x.
 Proof. by destruct n. Qed.
-Lemma head_replicate_Some x n : 1 ≤ n → head (replicate n x) = Some x.
-Proof. destruct n. 2:done. lia. Qed.
+Lemma head_replicate_Some x n : head (replicate n x) = Some x ↔ 0 < n.
+Proof. destruct n; simpl. all:split; done || lia. Qed.
 
 (** ** Properties of the [resize] function *)
 Lemma resize_spec l n x : resize n x l = take n l ++ replicate (n - length l) x.
@@ -2182,18 +2182,6 @@ Lemma prefix_not_elem_of_app_cons_inv x y l1 l2 k1 k2 :
 Proof.
   intros Hin1 Hin2 [k Hle]. rewrite <-(assoc_L (++)) in Hle.
   apply not_elem_of_app_cons_inv_l in Hle; [|done..]. unfold prefix. naive_solver.
-Qed.
-
-Lemma list_prefix_eq l1 l2 :
-  l1 `prefix_of` l2 → length l2 ≤ length l1 → l1 = l2.
-Proof.
-  intros Hprefix Hlen.
-  assert (length l1 = length l2).
-  { apply prefix_length in Hprefix; lia. }
-  eapply list_eq_same_length; [ done | done | ].
-  intros i x y ? Hlookup1 Hlookup2.
-  eapply prefix_lookup in Hlookup1; eauto.
-  congruence.
 Qed.
 
 Section prefix_ops.
