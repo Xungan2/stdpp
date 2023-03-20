@@ -2137,10 +2137,7 @@ Lemma prefix_lookup l1 l2 i x :
 Proof. intros ? [k ->]. rewrite lookup_app_l; eauto using lookup_lt_Some. Qed.
 Lemma prefix_lookup_lt l1 l2 i :
   i < length l1 → l1 `prefix_of` l2 → l1 !! i = l2 !! i.
-Proof.
-  intros Hlt Hprefix. apply lookup_lt_is_Some_2 in Hlt as [? Hlookup].
-  rewrite Hlookup. eapply prefix_lookup in Hlookup; eauto.
-Qed.
+Proof. intros ? [? ->]. by rewrite lookup_app_l. Qed.
 Lemma prefix_length l1 l2 : l1 `prefix_of` l2 → length l1 ≤ length l2.
 Proof. intros [? ->]. rewrite app_length. lia. Qed.
 Lemma prefix_snoc_not l x : ¬l ++ [x] `prefix_of` l.
@@ -2316,11 +2313,11 @@ Proof.
   intros [[|? k] E]; [by left|]. right. simplify_eq/=. by apply suffix_app_r.
 Qed.
 Lemma suffix_lookup l1 l2 i x :
-  l1 !! i = Some x → l1 `suffix_of` l2 → l2 !! (i + (length l2 - length l1)) = Some x.
+  l1 !! i = Some x →
+  l1 `suffix_of` l2 →
+  l2 !! (i + (length l2 - length l1)) = Some x.
 Proof.
-  intros Hi [k ->]. rewrite app_length.
-  replace (length k + length l1 - length l1) with (length k) by lia.
-  rewrite lookup_app_r by lia. rewrite <-Hi. f_equal. lia.
+  intros Hi [k ->]. rewrite app_length, lookup_app_r, <-Hi by lia. f_equal. lia.
 Qed.
 Lemma suffix_length l1 l2 : l1 `suffix_of` l2 → length l1 ≤ length l2.
 Proof. intros [? ->]. rewrite app_length. lia. Qed.

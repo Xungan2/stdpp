@@ -110,8 +110,7 @@ Section seq.
   Proof.
     revert j m. induction n as [|n IH]; simpl; intros j m.
     - rewrite take_nil. replace (m `min` 0) with 0 by lia. done.
-    - destruct m; simpl. 1:done.
-      rewrite IH. done.
+    - destruct m; simpl; auto with f_equal.
   Qed.
 End seq.
 
