@@ -3641,10 +3641,10 @@ Proof. unfold subseteq, list_subseteq. setoid_rewrite elem_of_app. naive_solver.
 Lemma list_subseteq_app_r l1 l2 l : l1 ⊆ l2 → l1 ⊆ l ++ l2.
 Proof. unfold subseteq, list_subseteq. setoid_rewrite elem_of_app. naive_solver. Qed.
 
-Lemma list_app_subseteq l1 l2 l :
+Lemma list_subseteq_app_iff_l l1 l2 l :
   l1 ++ l2 ⊆ l ↔ l1 ⊆ l ∧ l2 ⊆ l.
 Proof. unfold subseteq, list_subseteq. setoid_rewrite elem_of_app. naive_solver. Qed.
-Lemma list_cons_subseteq x l1 l2 :
+Lemma list_subseteq_cons_iff x l1 l2 :
   x :: l1 ⊆ l2 ↔ x ∈ l2 ∧ l1 ⊆ l2.
 Proof. unfold subseteq, list_subseteq. setoid_rewrite elem_of_cons. naive_solver. Qed.
 
@@ -3661,9 +3661,9 @@ Proof.
   destruct (decide (P x));
     [by apply list_subseteq_skip|by apply list_subseteq_cons].
 Qed.
-Lemma drop_subseteq n l : drop n l ⊆ l.
+Lemma subseteq_drop n l : drop n l ⊆ l.
 Proof. rewrite <-(take_drop n l) at 2. apply list_subseteq_app_r. done. Qed.
-Lemma take_subseteq n l : take n l ⊆ l.
+Lemma subseteq_take n l : take n l ⊆ l.
 Proof. rewrite <-(take_drop n l) at 2. apply list_subseteq_app_l. done. Qed.
 
 Global Instance list_subseteq_Permutation:
