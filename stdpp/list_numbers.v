@@ -151,7 +151,7 @@ Section seqZ.
   Lemma seqZ_length m n : length (seqZ m n) = Z.to_nat n.
   Proof. unfold seqZ; by rewrite fmap_length, seq_length. Qed.
   Lemma seqZ_lengthZ m n : 0 ≤ n → lengthZ (seqZ m n) = n.
-  Proof. unfold lengthZ. rewrite seqZ_length. lia. Qed.
+  Proof. rewrite seqZ_length. lia. Qed.
 
   Lemma fmap_add_seqZ m m' n : Z.add m <$> seqZ m' n = seqZ (m + m') n.
   Proof.

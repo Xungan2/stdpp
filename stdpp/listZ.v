@@ -17,8 +17,9 @@ Global Instance list_insertZ {A} : Insert Z A (list A) | 10 :=
   λ i x l, from_option (λ n, insert n x l) l (Z.to_onat i).
 
 (* Various list operations using [Z]. *)
-Definition lengthZ {A} (l : list A) : Z := Z.of_nat (length l).
-Global Instance: Params (@lengthZ) 1 := {}.
+(* [lengthZ] is a notation so that [lia] can see through it,
+and know it is non-negative. *)
+Notation lengthZ l := (Z.of_nat (length l)).
 Definition takeZ {A} (i : Z) (l : list A) := take (Z.to_nat i) l.
 Global Instance: Params (@takeZ) 1 := {}.
 Definition dropZ {A} (i : Z) (l : list A) := drop (Z.to_nat i) l.
@@ -28,11 +29,6 @@ Global Instance: Params (@dropZ) 1 := {}.
 with value [x] For negative [n] the list is empty.. *)
 Definition replicateZ {A} (n : Z) (x : A) : list A := replicate (Z.to_nat n) x.
 Global Instance: Params (@replicateZ) 2 := {}.
-
-(** Local helpers *)
-(* FIXME can we somehow export this without overwriting other hooks the user
-might have set up? *)
-Local Ltac Zify.zify_pre_hook ::= unfold lengthZ in *.
 
 (** * General theorems *)
 Section general_properties.
@@ -55,11 +51,11 @@ Proof. rewrite insertZ_eq, Z.to_onat_nonneg by lia. simpl. f_equal. lia. Qed.
 
 Definition nil_lengthZ : lengthZ (@nil A) = 0 := eq_refl.
 Lemma cons_lengthZ x l : lengthZ (x :: l) = Z.succ (lengthZ l).
-Proof. unfold lengthZ. rewrite cons_length. lia. Qed.
+Proof. rewrite cons_length. lia. Qed.
 Lemma lengthZ_nonneg l : 0 ≤ lengthZ l.
 Proof. lia. Qed.
 Lemma nil_or_lengthZ_pos l : l = [] ∨ lengthZ l > 0.
-Proof. unfold lengthZ. destruct l; simpl; auto with lia. Qed.
+Proof. destruct l; simpl; auto with lia. Qed.
 Lemma nil_lengthZ_inv l : lengthZ l = 0 → l = [].
 Proof. by destruct l. Qed.
 
@@ -71,7 +67,7 @@ Proof.
 Qed.
 
 Lemma app_lengthZ l l' : lengthZ (l ++ l') = lengthZ l + lengthZ l'.
-Proof. unfold lengthZ. rewrite app_length. lia. Qed.
+Proof. rewrite app_length. lia. Qed.
 
 Lemma lookupZ_cons_ne_0 l x i : i ≠ 0 → (x :: l) !! i = l !! (i - 1).
 Proof.
@@ -91,7 +87,7 @@ Qed.
 Lemma lookupZ_lt_Some l i x : l !! i = Some x → 0 ≤ i < lengthZ l.
 Proof.
   rewrite lookupZ_eq. Z.case_to_onat. 2:done.
-  simpl. intros ?%lookup_lt_Some. unfold lengthZ. lia.
+  simpl. intros ?%lookup_lt_Some. lia.
 Qed.
 Lemma lookupZ_lt_is_Some_1 l i : is_Some (l !! i) → 0 ≤ i < lengthZ l.
 Proof. intros [??]; eauto using lookupZ_lt_Some. Qed.
@@ -114,8 +110,8 @@ Lemma list_eq_same_lengthZ l1 l2 n :
   (∀ i x y, 0 ≤ i < n → l1 !! i = Some x → l2 !! i = Some y → x = y) → l1 = l2.
 Proof.
   intros Hl2 Hl1 Hl12. eapply (list_eq_same_length _ _ (Z.to_nat n)).
-  - rewrite <-Hl2. unfold lengthZ; rewrite Nat2Z.id. lia.
-  - rewrite <-Hl1. unfold lengthZ; rewrite Nat2Z.id. lia.
+  - rewrite <-Hl2. rewrite Nat2Z.id. lia.
+  - rewrite <-Hl1. rewrite Nat2Z.id. lia.
   - intros i x y **. eapply (Hl12 (Z.of_nat i)).
     + lia.
     + rewrite lookupZ_of_nat. done.
@@ -198,7 +194,7 @@ Qed.
 Lemma insertZ_lengthZ l i x : lengthZ (<[i:=x]>l) = lengthZ l.
 Proof.
   rewrite insertZ_eq. destruct (Z.to_onat i); simpl. 2:done.
-  unfold lengthZ. rewrite insert_length. done.
+  rewrite insert_length. done.
 Qed.
 
 Lemma list_lookupZ_insertZ l i x : 0 ≤ i < lengthZ l → <[i:=x]>l !! i = Some x.
@@ -279,7 +275,7 @@ Qed.
 
 (** ** Properties of the [reverse] function *)
 Lemma reverse_lengthZ l : lengthZ (reverse l) = lengthZ l.
-Proof. unfold lengthZ. rewrite reverse_length. done. Qed.
+Proof. rewrite reverse_length. done. Qed.
 
 Lemma reverse_lookupZ l i :
   i < lengthZ l →
@@ -375,7 +371,7 @@ Proof.
   f_equal. lia.
 Qed.
 Lemma takeZ_app l k : takeZ (lengthZ l) (l ++ k) = l.
-Proof. unfold takeZ, lengthZ. rewrite Nat2Z.id, take_app. done. Qed.
+Proof. unfold takeZ. rewrite Nat2Z.id, take_app. done. Qed.
 Lemma takeZ_app_alt l k n : n = lengthZ l → takeZ n (l ++ k) = l.
 Proof. intros ->. by apply takeZ_app. Qed.
 Lemma takeZ_app3_alt l1 l2 l3 n : n = lengthZ l1 → takeZ n ((l1 ++ l2) ++ l3) = l1.
@@ -403,7 +399,7 @@ Proof. unfold takeZ. rewrite take_take. f_equal. lia. Qed.
 Lemma takeZ_idemp l n : takeZ n (takeZ n l) = takeZ n l.
 Proof. rewrite takeZ_takeZ. f_equal. lia. Qed.
 Lemma takeZ_lengthZ l n : lengthZ (takeZ n l) = Z.min (Z.max n 0) (lengthZ l).
-Proof. unfold lengthZ, takeZ. rewrite take_length. lia. Qed.
+Proof. unfold takeZ. rewrite take_length. lia. Qed.
 Lemma takeZ_lengthZ_nonneg l n : 0 ≤ n → lengthZ (takeZ n l) = Z.min n (lengthZ l).
 Proof. intros. rewrite takeZ_lengthZ. lia. Qed.
 Lemma takeZ_lengthZ_le l n : 0 ≤ n ≤ lengthZ l → lengthZ (takeZ n l) = n.
@@ -463,7 +459,7 @@ Proof.
   intros. unfold dropZ. erewrite drop_S by done. repeat f_equal. lia.
 Qed.
 Lemma dropZ_lengthZ l n : lengthZ (dropZ n l) = Z.max 0 (lengthZ l - (Z.max 0 n)).
-Proof. unfold lengthZ, dropZ. rewrite drop_length. lia. Qed.
+Proof. unfold dropZ. rewrite drop_length. lia. Qed.
 Lemma dropZ_lengthZ_le l n : 0 ≤ n ≤ lengthZ l → lengthZ (dropZ n l) = lengthZ l - n.
 Proof. intros. rewrite dropZ_lengthZ. lia. Qed.
 Lemma dropZ_ge l n : lengthZ l ≤ n → dropZ n l = [].
@@ -533,7 +529,7 @@ Qed.
 
 (** ** Properties of the [replicateZ] function *)
 Lemma replicateZ_lengthZ n x : 0 ≤ n → lengthZ (replicateZ n x) = n.
-Proof. unfold lengthZ, replicateZ. rewrite replicate_length. lia. Qed.
+Proof. unfold replicateZ. rewrite replicate_length. lia. Qed.
 Lemma lookupZ_replicateZ n x y i :
   replicateZ n x !! i = Some y ↔ y = x ∧ 0 ≤ i < n.
 Proof.
@@ -599,12 +595,9 @@ Proof. apply reverse_replicate. Qed.
 Lemma tail_replicateZ x n : tail (replicateZ n x) = replicateZ (Z.pred n) x.
 Proof. unfold replicateZ. rewrite tail_replicate. f_equal. lia. Qed.
 Lemma head_replicateZ_Some x n : 1 ≤ n → head (replicateZ n x) = Some x.
-Proof. unfold replicateZ. intros. rewrite head_replicate_Some by lia. done. Qed.
+Proof. unfold replicateZ. intros. rewrite head_replicate_Some by done. lia. Qed.
 
 (** ** Properties of the [Permutation] predicate *)
-Global Instance lengthZ_Permutation_proper : Proper ((≡ₚ) ==> (=)) (@lengthZ A).
-Proof. unfold lengthZ. intros ?? ->. done. Qed.
-
 Lemma replicateZ_Permutation n x l : replicateZ n x ≡ₚ l → replicateZ n x = l.
 Proof. apply replicate_Permutation. Qed.
 
@@ -691,7 +684,7 @@ Proof. intros [? ->]. rewrite app_lengthZ. lia. Qed.
 
 (** ** Properties of the [sublist] predicate *)
 Lemma sublist_lengthZ l1 l2 : l1 `sublist_of` l2 → lengthZ l1 ≤ lengthZ l2.
-Proof. unfold lengthZ. intros ?%sublist_length. lia. Qed.
+Proof. intros ?%sublist_length. lia. Qed.
 Lemma sublist_takeZ l i : takeZ i l `sublist_of` l.
 Proof. unfold takeZ. apply sublist_take. Qed.
 Lemma sublist_dropZ l i : dropZ i l `sublist_of` l.
@@ -736,7 +729,7 @@ End general_properties.
 (** ** Properties of the [Forall2] predicate *)
 Lemma Forall2_same_lengthZ {A B} (l : list A) (k : list B) :
   Forall2 (λ _ _, True) l k ↔ lengthZ l = lengthZ k.
-Proof. rewrite Forall2_same_length. unfold lengthZ. naive_solver lia. Qed.
+Proof. rewrite Forall2_same_length. naive_solver lia. Qed.
 
 Section Forall2.
   Context {A B} (P : A → B → Prop).
@@ -747,7 +740,7 @@ Section Forall2.
   Implicit Types i j : Z.
 
   Lemma Forall2_lengthZ l k : Forall2 P l k → lengthZ l = lengthZ k.
-  Proof. intros ?%Forall2_length. unfold lengthZ. lia. Qed.
+  Proof. intros ?%Forall2_length. lia. Qed.
   Lemma Forall2_lengthZ_l l k n : Forall2 P l k → lengthZ l = n → lengthZ k = n.
   Proof. intros ? <-; symmetry. by apply Forall2_lengthZ. Qed.
   Lemma Forall2_lengthZ_r l k n : Forall2 P l k → lengthZ k = n → lengthZ l = n.
@@ -839,8 +832,6 @@ Section Forall2_proper.
   Context  {A} (R : relation A).
   Implicit Types i j : Z.
 
-  Global Instance: Proper (Forall2 R ==> (=)) lengthZ.
-  Proof. repeat intro. eauto using Forall2_lengthZ. Qed.
   Global Instance: ∀ n, Proper (Forall2 R ==> Forall2 R) (takeZ n).
   Proof. repeat intro. eauto using Forall2_takeZ. Qed.
   Global Instance: ∀ n, Proper (Forall2 R ==> Forall2 R) (dropZ n).
@@ -875,8 +866,6 @@ Section setoid.
     - lia.
   Qed.
 
-  Global Instance lengthZ_proper : Proper ((≡@{list A}) ==> (=)) lengthZ.
-  Proof. unfold lengthZ. intros ?? ->. done. Qed.
   Global Instance takeZ_proper n : Proper ((≡@{list A}) ==> (≡)) (takeZ n).
   Proof. solve_proper. Qed.
   Global Instance dropZ_proper n : Proper ((≡@{list A}) ==> (≡)) (dropZ n).
@@ -902,7 +891,7 @@ Section fmap.
   Implicit Types i j : Z.
 
   Lemma fmap_lengthZ l : lengthZ (f <$> l) = lengthZ l.
-  Proof. unfold lengthZ. rewrite fmap_length. done. Qed.
+  Proof. rewrite fmap_length. done. Qed.
 
   Lemma fmap_replicateZ n x :  f <$> replicateZ n x = replicateZ n (f x).
   Proof. apply fmap_replicate. Qed.
@@ -955,7 +944,7 @@ Section mapM.
   Context {A B : Type} (f : A → option B).
 
   Lemma mapM_lengthZ l k : mapM f l = Some k → lengthZ l = lengthZ k.
-  Proof. intros. unfold lengthZ. erewrite mapM_length by done. done. Qed.
+  Proof. intros. erewrite mapM_length by done. done. Qed.
 End mapM.
 
 (** ** Properties of the [zip_with] and [zip] functions *)
@@ -970,23 +959,23 @@ Section zip_with.
   Lemma zip_with_appZ l1 l2 k1 k2 :
     lengthZ l1 = lengthZ k1 →
     zip_with f (l1 ++ l2) (k1 ++ k2) = zip_with f l1 k1 ++ zip_with f l2 k2.
-  Proof. unfold lengthZ. intros ?%Nat2Z.inj'. apply zip_with_app. done. Qed.
+  Proof. intros ?%Nat2Z.inj'. apply zip_with_app. done. Qed.
   Lemma zip_with_appZ_l l1 l2 k :
     zip_with f (l1 ++ l2) k
     = zip_with f l1 (takeZ (lengthZ l1) k) ++ zip_with f l2 (dropZ (lengthZ l1) k).
   Proof.
-    rewrite zip_with_app_l. unfold takeZ, dropZ, lengthZ. repeat f_equal; lia.
+    rewrite zip_with_app_l. unfold takeZ, dropZ. repeat f_equal; lia.
   Qed.
   Lemma zip_with_appZ_r l k1 k2 :
     zip_with f l (k1 ++ k2)
     = zip_with f (takeZ (lengthZ k1) l) k1 ++ zip_with f (dropZ (lengthZ k1) l) k2.
   Proof.
-    rewrite zip_with_app_r. unfold takeZ, dropZ, lengthZ. repeat f_equal; lia.
+    rewrite zip_with_app_r. unfold takeZ, dropZ. repeat f_equal; lia.
   Qed.
 
   Lemma zip_with_lengthZ l k :
     lengthZ (zip_with f l k) = Z.min (lengthZ l) (lengthZ k).
-  Proof. unfold lengthZ. rewrite zip_with_length. lia. Qed.
+  Proof. rewrite zip_with_length. lia. Qed.
   Lemma zip_with_lengthZ_l l k :
     lengthZ l ≤ lengthZ k → lengthZ (zip_with f l k) = lengthZ l.
   Proof. rewrite zip_with_lengthZ; lia. Qed.
