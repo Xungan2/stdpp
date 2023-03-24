@@ -1,6 +1,7 @@
 (** This file collects general purpose definitions and theorems on
 lists of numbers that are not in the Coq standard library. *)
 From stdpp Require Export list.
+From stdpp Require Import listZ.
 From stdpp Require Import options.
 
 (** * Definitions *)
@@ -87,12 +88,6 @@ Section seq.
   Qed.
   Lemma NoDup_seq j n : NoDup (seq j n).
   Proof. apply NoDup_ListNoDup, seq_NoDup. Qed.
-  (* FIXME: This lemma is in the stdlib since Coq 8.12 *)
-  Lemma seq_S n j : seq j (S n) = seq j n ++ [j + n].
-  Proof.
-    revert j. induction n as [|n IH]; intros j; f_equal/=; [done |].
-    by rewrite IH, Nat.add_succ_r.
-  Qed.
 
   Lemma elem_of_seq j n k :
     k ∈ seq j n ↔ j ≤ k < j + n.
@@ -101,12 +96,42 @@ Section seq.
   Lemma Forall_seq (P : nat → Prop) i n :
     Forall P (seq i n) ↔ ∀ j, i ≤ j < i + n → P j.
   Proof. rewrite Forall_forall. setoid_rewrite elem_of_seq. auto with lia. Qed.
+
+  Lemma drop_seq j n m :
+    drop m (seq j n) = seq (j + m) (n - m).
+  Proof.
+    revert j m. induction n as [|n IH]; simpl; intros j m.
+    - rewrite drop_nil. done.
+    - destruct m; simpl.
+      + rewrite Nat.add_0_r. done.
+      + rewrite IH. f_equal; lia.
+  Qed.
+  Lemma take_seq j n m :
+    take m (seq j n) = seq j (m `min` n).
+  Proof.
+    revert j m. induction n as [|n IH]; simpl; intros j m.
+    - rewrite take_nil. replace (m `min` 0) with 0 by lia. done.
+    - destruct m; simpl; auto with f_equal.
+  Qed.
 End seq.
 
 (** ** Properties of the [seqZ] function *)
 Section seqZ.
   Implicit Types (m n : Z) (i j : nat).
   Local Open Scope Z_scope.
+
+  Lemma seqZ_seq m n : 0 ≤ m → seqZ m n = Z.of_nat <$> seq (Z.to_nat m) (Z.to_nat n).
+  Proof.
+    intros. unfold seqZ. replace (Z.to_nat m) with (Z.to_nat m + 0)%nat by lia.
+    rewrite <-fmap_add_seq, <-list_fmap_compose.
+    apply list_fmap_ext. intros ?? ?. simpl. lia.
+  Qed.
+  Lemma seq_seqZ (m n : nat) : seq m n = Z.to_nat <$> seqZ (Z.of_nat m) (Z.of_nat n).
+  Proof.
+    rewrite seqZ_seq by lia. rewrite <-list_fmap_compose.
+    rewrite <-(list_fmap_id (seq m n)). rewrite !Nat2Z.id.
+    apply list_fmap_ext. intros ?? ?. simpl. lia.
+  Qed.
 
   Lemma seqZ_nil m n : n ≤ 0 → seqZ m n = [].
   Proof. by destruct n. Qed.
@@ -117,8 +142,17 @@ Section seqZ.
     rewrite <-fmap_S_seq, <-list_fmap_compose.
     apply map_ext; naive_solver lia.
   Qed.
+  Lemma seqZ_singleton m : seqZ m 1 = [m].
+  Proof. done. Qed.
+
+  Lemma seqZ_succ m n : 0 ≤ n → seqZ m (Z.succ n) = m :: seqZ (Z.succ m) n.
+  Proof. intros. rewrite seqZ_cons by lia. repeat f_equal. lia. Qed.
+
   Lemma seqZ_length m n : length (seqZ m n) = Z.to_nat n.
   Proof. unfold seqZ; by rewrite fmap_length, seq_length. Qed.
+  Lemma seqZ_lengthZ m n : 0 ≤ n → lengthZ (seqZ m n) = n.
+  Proof. rewrite seqZ_length. lia. Qed.
+
   Lemma fmap_add_seqZ m m' n : Z.add m <$> seqZ m' n = seqZ (m + m') n.
   Proof.
     revert m'. induction n as [|n ? IH|] using (Z.succ_pred_induction 0); intros m'.
@@ -154,6 +188,26 @@ Section seqZ.
     - rewrite lookup_seqZ_ge by lia. naive_solver lia.
     - rewrite lookup_seqZ_lt by lia. naive_solver lia.
   Qed.
+
+  Lemma lookupZ_seqZ_Some (m n i : Z) : 0 ≤ i < n → seqZ m n !! i = Some (m + i).
+  Proof.
+    rewrite lookupZ_eq. Z.case_to_onat; simpl. 2:lia.
+    intros. rewrite lookup_seqZ_lt by lia. f_equal. lia.
+  Qed.
+  Lemma lookupZ_seqZ_None (m n i : Z) : i < 0 ∨ n ≤ i → seqZ m n !! i = None.
+  Proof.
+    rewrite lookupZ_eq. Z.case_to_onat; simpl. 2:done.
+    intros. apply lookup_seqZ_ge. lia.
+  Qed.
+  Lemma lookupZ_seqZ (m n i m' : Z) : seqZ m n !! i = Some m' ↔ m' = m + i ∧ 0 ≤ i < n.
+  Proof.
+    destruct (decide (i < 0)).
+    { rewrite lookupZ_seqZ_None by lia. naive_solver lia. }
+    destruct (Z_le_gt_dec n i).
+    - rewrite lookupZ_seqZ_None by lia. naive_solver lia.
+    - rewrite lookupZ_seqZ_Some by lia. naive_solver lia.
+  Qed.
+
   Lemma NoDup_seqZ m n : NoDup (seqZ m n).
   Proof. apply NoDup_fmap_2, NoDup_seq. intros ???; lia. Qed.
 
