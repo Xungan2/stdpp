@@ -1208,30 +1208,44 @@ Notation "↑ x" := (up_close x) (at level 20, format "↑ x").
 and fmap. We use these type classes merely for convenient overloading of
 notations and do not formalize any theory on monads (we do not even define a
 class with the monad laws). *)
-Class MRet (M : Type → Type) := mret: ∀ {A}, A → M A.
+Class MRetRaw (A MA : Type) := mret: A → MA.
+Global Notation MRet M := (∀ A, MRetRaw A (M A)).
 Global Arguments mret {_ _ _} _ : assert.
 Global Instance: Params (@mret) 3 := {}.
-Global Hint Mode MRet ! : typeclass_instances.
+Global Hint Mode MRetRaw - ! : typeclass_instances.
 
-Class MBind (M : Type → Type) := mbind : ∀ {A B}, (A → M B) → M A → M B.
+Class MBindRaw (A MA MB : Type) := mbind : (A → MB) → MA → MB.
+Global Notation MBind M := (∀ A B, MBindRaw A (M A) (M B)).
 Global Arguments mbind {_ _ _ _} _ !_ / : assert.
 Global Instance: Params (@mbind) 4 := {}.
-Global Hint Mode MBind ! : typeclass_instances.
+(** [MA] and [MB] should have the same type constructor at the head,
+so one determines the other and it is fine if one of them is an evar.
+Also [MA] should determine [A]. The same applies to the other
+typeclasses below. *)
+Global Hint Mode MBindRaw - - ! : typeclass_instances.
+Global Hint Mode MBindRaw - ! - : typeclass_instances.
 
-Class MJoin (M : Type → Type) := mjoin: ∀ {A}, M (M A) → M A.
+Class MJoinRaw (MA MMA : Type) := mjoin: MMA → MA.
+(* TODO: Can we get rid of the inconsistent-scopes warning in a better way than %type? *)
+Global Notation MJoin M := (∀ A, MJoinRaw (M A) (M (M A))%type).
 Global Arguments mjoin {_ _ _} !_ / : assert.
 Global Instance: Params (@mjoin) 3 := {}.
-Global Hint Mode MJoin ! : typeclass_instances.
+Global Hint Mode MJoinRaw ! - : typeclass_instances.
+Global Hint Mode MJoinRaw - ! : typeclass_instances.
 
-Class FMap (M : Type → Type) := fmap : ∀ {A B}, (A → B) → M A → M B.
-Global Arguments fmap {_ _ _ _} _ !_ / : assert.
-Global Instance: Params (@fmap) 4 := {}.
-Global Hint Mode FMap ! : typeclass_instances.
+Class FMapRaw (A B MA MB : Type) := fmap : (A → B) → MA → MB.
+Global Notation FMap M := (∀ A B, FMapRaw A B (M A) (M B)).
+Global Arguments fmap {_ _ _ _ _} _ !_ / : assert.
+Global Instance: Params (@fmap) 5 := {}.
+Global Hint Mode FMapRaw - - ! - : typeclass_instances.
+Global Hint Mode FMapRaw - - - ! : typeclass_instances.
 
-Class OMap (M : Type → Type) := omap: ∀ {A B}, (A → option B) → M A → M B.
-Global Arguments omap {_ _ _ _} _ !_ / : assert.
-Global Instance: Params (@omap) 4 := {}.
-Global Hint Mode OMap ! : typeclass_instances.
+Class OMapRaw (A B MA MB : Type) := omap: (A → option B) → MA → MB.
+Global Notation OMap M := (∀ A B, OMapRaw A B (M A) (M B)).
+Global Arguments omap {_ _ _ _ _} _ !_ / : assert.
+Global Instance: Params (@omap) 5 := {}.
+Global Hint Mode OMapRaw - - ! - : typeclass_instances.
+Global Hint Mode OMapRaw - - - ! : typeclass_instances.
 
 Notation "m ≫= f" := (mbind f m) (at level 60, right associativity) : stdpp_scope.
 Notation "( m ≫=.)" := (λ f, mbind f m) (only parsing) : stdpp_scope.
@@ -1249,20 +1263,21 @@ Infix "<$>" := fmap (at level 61, left associativity) : stdpp_scope.
 Notation "x ;; z" := (x ≫= λ _, z)
   (at level 100, z at level 200, only parsing, right associativity): stdpp_scope.
 
-Notation "ps .*1" := (fmap (M:=list) fst ps)
+Notation "ps .*1" := (fmap (MA:=list _) fst ps)
   (at level 2, left associativity, format "ps .*1").
-Notation "ps .*2" := (fmap (M:=list) snd ps)
+Notation "ps .*2" := (fmap (MA:=list _) snd ps)
   (at level 2, left associativity, format "ps .*2").
 
 (** For any monad that has a builtin way to throw an exception/error *)
-Class MThrow (E : Type) (M : Type → Type) := mthrow : ∀ {A}, E → M A.
-Global Arguments mthrow {_ _ _ _} _ : assert.
-Global Instance: Params (@mthrow) 4 := {}.
-Global Hint Mode MThrow ! ! : typeclass_instances.
+Class MThrowRaw (E MA : Type) := mthrow : E → MA.
+Notation MThrow E M := (∀ A, MThrowRaw E (M A)).
+Global Arguments mthrow {_ _ _} _ : assert.
+Global Instance: Params (@mthrow) 3 := {}.
+Global Hint Mode MThrowRaw ! ! : typeclass_instances.
 
 (** We use unit as the error content for monads that can only report an error
     without any payload like an option *)
-Global Notation MFail := (MThrow ()).
+Global Notation MFail M := (MThrow () M).
 Global Notation mfail := (mthrow ()).
 
 Definition guard_or {E} (e : E) `{MThrow E M, MRet M} P `{Decision P} : M P :=
@@ -1418,11 +1433,14 @@ Global Arguments dom {_ _ _} !_ / : simpl nomatch, assert.
 
 (** The function [merge f m1 m2] should merge the maps [m1] and [m2] by
 constructing a new map whose value at key [k] is [f (m1 !! k) (m2 !! k)].*)
-Class Merge (M : Type → Type) :=
-  merge: ∀ {A B C}, (option A → option B → option C) → M A → M B → M C.
-Global Hint Mode Merge ! : typeclass_instances.
-Global Instance: Params (@merge) 4 := {}.
-Global Arguments merge _ _ _ _ _ _ !_ !_ / : simpl nomatch, assert.
+Class MergeRaw (A B C MA MB MC : Type) :=
+  merge: (option A → option B → option C) → MA → MB → MC.
+Global Notation Merge M := (∀ A B C, MergeRaw A B C (M A) (M B) (M C)).
+Global Hint Mode MergeRaw - - - ! - - : typeclass_instances.
+Global Hint Mode MergeRaw - - - - ! - : typeclass_instances.
+Global Hint Mode MergeRaw - - - - - ! : typeclass_instances.
+Global Instance: Params (@merge) 7 := {}.
+Global Arguments merge _ _ _ _ _ _ _ _ !_ !_ / : simpl nomatch, assert.
 
 (** The function [union_with f m1 m2] is supposed to yield the union of [m1]
 and [m2] using the function [f] to combine values of members that are in
@@ -1631,4 +1649,4 @@ Global Arguments infinite_fresh : simpl never.
 Class Half A := half: A → A.
 Global Hint Mode Half ! : typeclass_instances.
 Notation "½" := half (format "½") : stdpp_scope.
-Notation "½*" := (fmap (M:=list) half) : stdpp_scope.
+Notation "½*" := (fmap (MA:=list _) half) : stdpp_scope.

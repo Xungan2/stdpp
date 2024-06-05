@@ -222,7 +222,7 @@ Global Instance list_bind : MBind list := λ A B f,
   fix go (l : list A) := match l with [] => [] | x :: l => f x ++ go l end.
 Global Instance list_join: MJoin list :=
   fix go A (ls : list (list A)) : list A :=
-  match ls with [] => [] | l :: ls => l ++ @mjoin _ go _ ls end.
+  match ls with [] => [] | l :: ls => l ++ @mjoin _ _ (go A) ls end.
 
 (** The Cartesian product on lists satisfies (lemma [elem_of_list_cprod]):
 
@@ -4189,7 +4189,7 @@ Section fmap.
 
   Lemma NoDup_fmap_1 l : NoDup (f <$> l) → NoDup l.
   Proof.
-    induction l; simpl; inv 1; constructor; auto.
+    induction l; csimpl; inv 1; constructor; auto.
     rewrite elem_of_list_fmap in *. naive_solver.
   Qed.
   Lemma NoDup_fmap_2 `{!Inj (=) (=) f} l : NoDup l → NoDup (f <$> l).
@@ -4401,7 +4401,7 @@ Section ret_join.
   Proof. by induction ls; f_equal/=. Qed.
   Global Instance join_Permutation : Proper ((≡ₚ@{list A}) ==> (≡ₚ)) mjoin.
   Proof. intros ?? E. by rewrite !list_join_bind, E. Qed.
-  Lemma elem_of_list_ret (x y : A) : x ∈ @mret list _ A y ↔ x = y.
+  Lemma elem_of_list_ret (x y : A) : x ∈ @mret A (list A) _ y ↔ x = y.
   Proof. apply elem_of_list_singleton. Qed.
   Lemma elem_of_list_join (x : A) (ls : list (list A)) :
     x ∈ mjoin ls ↔ ∃ l : list A, x ∈ l ∧ l ∈ ls.

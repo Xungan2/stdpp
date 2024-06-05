@@ -182,11 +182,11 @@ Tactic Notation "case_guard" "as" ident(Hx) :=
   match goal with
   | H : context C [@guard_or ?E ?e ?M ?T ?R ?P ?dec] |- _ =>
       change (@guard_or E e M T R P dec) with (
-        match @decide P dec with left H' => @mret M R P H' | _ => @mthrow E M T P e end) in *;
+        match @decide P dec with left H' => @mret P (M P) (R P) H' | _ => @mthrow E (M P) (T P) e end) in *;
       destruct_decide (@decide P dec) as Hx
   | |- context C [@guard_or ?E ?e ?M ?T ?R ?P ?dec] =>
       change (@guard_or E e M T R P dec) with (
-        match @decide P dec with left H' => @mret M R P H' | _ => @mthrow E M T P e end) in *;
+        match @decide P dec with left H' => @mret P (M P) (R P) H' | _ => @mthrow E (M P) (T P) e end) in *;
       destruct_decide (@decide P dec) as Hx
   end.
 Tactic Notation "case_guard" :=
@@ -295,15 +295,15 @@ Ltac fold_classes :=
   repeat match goal with
   | |- context [ ?F ] =>
     progress match type of F with
-    | FMap _ =>
-       change F with (@fmap _ F);
-       repeat change (@fmap _ (@fmap _ F)) with (@fmap _ F)
-    | MBind _ =>
-       change F with (@mbind _ F);
-       repeat change (@mbind _ (@mbind _ F)) with (@mbind _ F)
-    | OMap _ =>
-       change F with (@omap _ F);
-       repeat change (@omap _ (@omap _ F)) with (@omap _ F)
+    | FMapRaw _ _ _ _ =>
+       change F with (@fmap _ _ _ _ F);
+       repeat change (@fmap _ _ _ _ (@fmap _ _ _ _ F)) with (@fmap _ _ _ _ F)
+    | MBindRaw _ _ _ =>
+       change F with (@mbind _ _ _ F);
+       repeat change (@mbind _ _ _ (@mbind _ _ _ F)) with (@mbind _ _ _ F)
+    | OMapRaw _ _ _ _ =>
+       change F with (@omap _ _ _ _ F);
+       repeat change (@omap _ _ _ _ (@omap _ _ _ _ F)) with (@omap _ _ _ _ F)
     | Alter _ _ _ =>
        change F with (@alter _ _ _ F);
        repeat change (@alter _ _ _ (@alter _ _ _ F)) with (@alter _ _ _ F)
@@ -313,15 +313,15 @@ Ltac fold_classes_hyps H :=
   repeat match type of H with
   | context [ ?F ] =>
     progress match type of F with
-    | FMap _ =>
-       change F with (@fmap _ F) in H;
-       repeat change (@fmap _ (@fmap _ F)) with (@fmap _ F) in H
-    | MBind _ =>
-       change F with (@mbind _ F) in H;
-       repeat change (@mbind _ (@mbind _ F)) with (@mbind _ F) in H
-    | OMap _ =>
-       change F with (@omap _ F) in H;
-       repeat change (@omap _ (@omap _ F)) with (@omap _ F) in H
+    | FMapRaw _ _ _ _ =>
+       change F with (@fmap _ _ _ _ F) in H;
+       repeat change (@fmap _ _ _ _ (@fmap _ _ _ _ F)) with (@fmap _ _ _ _ F) in H
+    | MBindRaw _ _ _ =>
+       change F with (@mbind _ _ _ F) in H;
+       repeat change (@mbind _ _ _ (@mbind _ _ _ F)) with (@mbind _ _ _ F) in H
+    | OMapRaw _ _ _ _ =>
+       change F with (@omap _ _ _ _ F) in H;
+       repeat change (@omap _ _ _ _ (@omap _ _ _ _ F)) with (@omap _ _ _ _ F) in H
     | Alter _ _ _ =>
        change F with (@alter _ _ _ F) in H;
        repeat change (@alter _ _ _ (@alter _ _ _ F)) with (@alter _ _ _ F) in H

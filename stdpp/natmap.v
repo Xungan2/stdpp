@@ -109,7 +109,7 @@ Proof.
 Qed.
 
 Definition natmap_fmap_raw {A B} (f : A → B) : natmap_raw A → natmap_raw B :=
-  fmap (fmap (M:=option) f).
+  fmap (fmap (MA:=option A) f).
 Lemma natmap_fmap_wf {A B} (f : A → B) l :
   natmap_wf l → natmap_wf (natmap_fmap_raw f l).
 Proof.

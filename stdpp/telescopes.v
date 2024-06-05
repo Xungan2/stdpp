@@ -126,7 +126,7 @@ Qed.
 Global Instance tele_fmap {TT : tele} : FMap (tele_fun TT) := λ T U, tele_map.
 
 Lemma tele_fmap_app {T U} {TT : tele} (F : T → U) (t : TT -t> T) (x : TT) :
-  (F <$> t) x = F (t x).
+  tele_app (F <$> t) x = F (t x).
 Proof. apply tele_map_app. Qed.
 
 (** Operate below [tele_fun]s with argument telescope [TT]. *)

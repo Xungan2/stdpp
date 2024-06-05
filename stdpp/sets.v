@@ -70,19 +70,19 @@ Section setoids_monad.
   Context `{MonadSet M}.
 
   Global Instance set_fmap_proper {A B} :
-    Proper (pointwise_relation _ (=) ==> (≡) ==> (≡)) (@fmap M _ A B).
+    Proper (pointwise_relation _ (=) ==> (≡) ==> (≡)) (@fmap A B (M A) (M B) _).
   Proof.
     intros f1 f2 Hf X1 X2 HX x. rewrite !elem_of_fmap. f_equiv; intros z.
     by rewrite HX, Hf.
   Qed.
   Global Instance set_bind_proper {A B} :
-    Proper (pointwise_relation _ (≡) ==> (≡) ==> (≡)) (@mbind M _ A B).
+    Proper (pointwise_relation _ (≡) ==> (≡) ==> (≡)) (@mbind A (M A) (M B) _).
   Proof.
     intros f1 f2 Hf X1 X2 HX x. rewrite !elem_of_bind. f_equiv; intros z.
     by rewrite HX, (Hf z).
   Qed.
   Global Instance set_join_proper {A} :
-    Proper ((≡) ==> (≡)) (@mjoin M _ A).
+    Proper ((≡) ==> (≡)) (@mjoin (M A) (M (M A)) _).
   Proof.
     intros X1 X2 HX x. rewrite !elem_of_join. f_equiv; intros z. by rewrite HX.
   Qed.
@@ -254,7 +254,7 @@ Section set_unfold_monad.
   Context `{MonadSet M}.
 
   Global Instance set_unfold_ret {A} (x y : A) :
-    SetUnfoldElemOf x (mret (M:=M) y) (x = y).
+    SetUnfoldElemOf x (mret (MA:=M A) y) (x = y).
   Proof. constructor; apply elem_of_ret. Qed.
   Global Instance set_unfold_bind {A B} (f : A → M B) X (P Q : A → Prop) x :
     (∀ y, SetUnfoldElemOf y X (P y)) → (∀ y, SetUnfoldElemOf x (f y) (Q y)) →
@@ -1065,13 +1065,13 @@ Section set_monad.
   Context `{MonadSet M}.
 
   Global Instance set_fmap_mono {A B} :
-    Proper (pointwise_relation _ (=) ==> (⊆) ==> (⊆)) (@fmap M _ A B).
+    Proper (pointwise_relation _ (=) ==> (⊆) ==> (⊆)) (@fmap A B (M A) (M B) _).
   Proof. intros f g ? X Y ?; set_solver by eauto. Qed.
   Global Instance set_bind_mono {A B} :
-    Proper (pointwise_relation _ (⊆) ==> (⊆) ==> (⊆)) (@mbind M _ A B).
+    Proper (pointwise_relation _ (⊆) ==> (⊆) ==> (⊆)) (@mbind A (M A) (M B) _).
   Proof. unfold respectful, pointwise_relation; intros f g Hfg X Y ?. set_solver. Qed.
   Global Instance set_join_mono {A} :
-    Proper ((⊆) ==> (⊆)) (@mjoin M _ A).
+    Proper ((⊆) ==> (⊆)) (@mjoin (M A) (M (M A)) _).
   Proof. intros X Y ?; set_solver. Qed.
 
   Lemma set_bind_singleton {A B} (f : A → M B) x : {[ x ]} ≫= f ≡ f x.

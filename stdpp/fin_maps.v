@@ -809,7 +809,7 @@ Global Instance map_fmap_inj {A B} (f : A → B) :
   Inj (=) (=) f → Inj (=@{M A}) (=@{M B}) (fmap f).
 Proof.
   intros ? m1 m2 Hm. apply map_eq; intros i.
-  apply (inj (fmap (M:=option) f)). by rewrite <-!lookup_fmap, Hm.
+  apply (inj (fmap (MA:=option A) f)). by rewrite <-!lookup_fmap, Hm.
 Qed.
 
 Lemma lookup_fmap_Some {A B} (f : A → B) (m : M A) i y :
@@ -3585,7 +3585,7 @@ Section setoid.
   Global Instance map_fmap_equiv_inj `{Equiv B} (f : A → B) :
     Inj (≡) (≡) f → Inj (≡@{M A}) (≡@{M B}) (fmap f).
   Proof.
-    intros ? m1 m2 Hm i. apply (inj (fmap (M:=option) f)).
+    intros ? m1 m2 Hm i. apply (inj (fmap (MA:=option A) f)).
     rewrite <-!lookup_fmap. by apply Hm.
   Qed.
 

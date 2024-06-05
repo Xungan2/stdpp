@@ -439,12 +439,12 @@ Tactic Notation "simpl_option" "by" tactic3(tac) :=
       assert (mx = Some x) as H by tac
     | assert (mx = None) as H by tac ]
   in repeat match goal with
-  | H : context [@mret _ _ ?A] |- _ =>
-     change (@mret _ _ A) with (@Some A) in H
-  | |- context [@mret _ _ ?A] => change (@mret _ _ A) with (@Some A)
-  | H : context [mbind (M:=option) (A:=?A) ?f ?mx] |- _ =>
+  | H : context [@mret ?A (option _) _] |- _ =>
+     change (@mret A (option _) _) with (@Some A) in H
+  | |- context [@mret ?A (option _) _] => change (@mret A (option _) _) with (@Some A)
+  | H : context [mbind (A:=?A) (MA:=option ?A) (MB:=option ?B) ?f ?mx] |- _ =>
     let Hx := fresh in assert_Some_None A mx Hx; rewrite Hx in H; clear Hx
-  | H : context [fmap (M:=option) (A:=?A) ?f ?mx] |- _ =>
+  | H : context [fmap (A:=?A) (MA:=option ?A) (MB:=option ?B) ?f ?mx] |- _ =>
     let Hx := fresh in assert_Some_None A mx Hx; rewrite Hx in H; clear Hx
   | H : context [from_option (A:=?A) _ _ ?mx] |- _ =>
     let Hx := fresh in assert_Some_None A mx Hx; rewrite Hx in H; clear Hx
@@ -453,9 +453,9 @@ Tactic Notation "simpl_option" "by" tactic3(tac) :=
     | option ?A =>
       let Hx := fresh in assert_Some_None A mx Hx; rewrite Hx in H; clear Hx
     end
-  | |- context [mbind (M:=option) (A:=?A) ?f ?mx] =>
+  | |- context [mbind (MA:=option ?A) (MB:=option ?B) (A:=?A) ?f ?mx] =>
     let Hx := fresh in assert_Some_None A mx Hx; rewrite Hx; clear Hx
-  | |- context [fmap (M:=option) (A:=?A) ?f ?mx] =>
+  | |- context [fmap (A:=?A) (MA:=option ?A) (MB:=option ?B) ?f ?mx] =>
     let Hx := fresh in assert_Some_None A mx Hx; rewrite Hx; clear Hx
   | |- context [from_option (A:=?A) _ _ ?mx] =>
     let Hx := fresh in assert_Some_None A mx Hx; rewrite Hx; clear Hx
@@ -486,22 +486,22 @@ Tactic Notation "simplify_option_eq" "by" tactic3(tac) :=
   | _ : maybe3 _ ?x = Some _ |- _ => is_var x; destruct x
   | _ : maybe4 _ ?x = Some _ |- _ => is_var x; destruct x
   | H : _ ∪ _ = Some _ |- _ => apply union_Some in H; destruct H
-  | H : mbind (M:=option) ?f ?mx = ?my |- _ =>
+  | H : mbind (MA:=option ?A) (MB:=option ?B) (A:=?A) ?f ?mx = ?my |- _ =>
     match mx with Some _ => fail 1 | None => fail 1 | _ => idtac end;
     match my with Some _ => idtac | None => idtac | _ => fail 1 end;
     let x := fresh in destruct mx as [x|] eqn:?;
       [change (f x = my) in H|change (None = my) in H]
-  | H : ?my = mbind (M:=option) ?f ?mx |- _ =>
+  | H : ?my = mbind (MA:=option ?A) (MB:=option ?B) (A:=?A) ?f ?mx |- _ =>
     match mx with Some _ => fail 1 | None => fail 1 | _ => idtac end;
     match my with Some _ => idtac | None => idtac | _ => fail 1 end;
     let x := fresh in destruct mx as [x|] eqn:?;
       [change (my = f x) in H|change (my = None) in H]
-  | H : fmap (M:=option) ?f ?mx = ?my |- _ =>
+  | H : fmap (A:=?A) (MA:=option ?A) (MB:=option ?B) ?f ?mx = ?my |- _ =>
     match mx with Some _ => fail 1 | None => fail 1 | _ => idtac end;
     match my with Some _ => idtac | None => idtac | _ => fail 1 end;
     let x := fresh in destruct mx as [x|] eqn:?;
       [change (Some (f x) = my) in H|change (None = my) in H]
-  | H : ?my = fmap (M:=option) ?f ?mx |- _ =>
+  | H : ?my = fmap (A:=?A) (MA:=option ?A) (MB:=option ?B) ?f ?mx |- _ =>
     match mx with Some _ => fail 1 | None => fail 1 | _ => idtac end;
     match my with Some _ => idtac | None => idtac | _ => fail 1 end;
     let x := fresh in destruct mx as [x|] eqn:?;
