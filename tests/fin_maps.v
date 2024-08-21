@@ -434,3 +434,14 @@ Proof. discriminate. Qed.
 
 Goal GTest {[ GTest {[ 1 := GTest ∅ ]} := GTest ∅ ]} ≠@{gtest (gtest nat)} GTest ∅.
 Proof. discriminate. Qed.
+
+(** Test that [map_Forall] can be used in nested recursive definitions. Here,
+the predicate of [map_Forall] uses the recursive definition [is_binary]. *)
+Fixpoint is_binary `{Countable K} (t : gtest K) : Prop :=
+  let '(GTest ts) := t in
+  (size ts = 0 ∨ size ts = 2) ∧ map_Forall (λ _, is_binary) ts.
+
+(** Also for [map_Exists] *)
+Fixpoint has_big_node `{Countable K} (t : gtest K) : Prop :=
+  let '(GTest ts) := t in
+  (100 < size ts) ∧ map_Exists (λ _, has_big_node) ts.
