@@ -110,11 +110,11 @@ instance, such as lists. *)
 Global Instance map_equiv `{∀ A, Lookup K A (M A), Equiv A} : Equiv (M A) | 20 :=
   λ m1 m2, ∀ i, m1 !! i ≡ m2 !! i.
 
-Definition map_Forall `{Lookup K A M} (P : K → A → Prop) : M → Prop :=
-  λ m, ∀ i x, m !! i = Some x → P i x.
+Definition map_Forall `{MapFold K A M} (P : K → A → Prop) : M → Prop :=
+  map_fold (λ i x, and (P i x)) True.
 
-Definition map_Exists `{Lookup K A M} (P : K → A → Prop) : M → Prop :=
-  λ m, ∃ i x, m !! i = Some x ∧ P i x.
+Definition map_Exists `{MapFold K A M} (P : K → A → Prop) : M → Prop :=
+  map_fold (λ i x, or (P i x)) False.
 
 Definition map_relation `{∀ A, Lookup K A (M A)} {A B} (R : A → B → Prop)
     (P : A → Prop) (Q : B → Prop) (m1 : M A) (m2 : M B) : Prop := ∀ i,
@@ -1452,31 +1452,51 @@ Proof.
 Qed.
 
 (** ** Properties of the [map_Forall] predicate *)
+Lemma map_Forall_lookup {A} (P : K → A → Prop) m :
+  map_Forall P m ↔ ∀ i x, m !! i = Some x → P i x.
+Proof.
+  apply (map_fold_ind (λ r m, r ↔ ∀ i x, m !! i = Some x → P i x)).
+  - setoid_rewrite lookup_empty. naive_solver.
+  - setoid_rewrite lookup_insert_Some. naive_solver.
+Qed.
+Lemma map_Forall_lookup_1 {A} (P : K → A → Prop) m i x :
+  map_Forall P m → m !! i = Some x → P i x.
+Proof. intros ?. by apply map_Forall_lookup. Qed.
+Lemma map_Forall_lookup_2 {A} (P : K → A → Prop) m :
+  (∀ i x, m !! i = Some x → P i x) → map_Forall P m.
+Proof. intros ?. by apply map_Forall_lookup. Qed.
+
 Section map_Forall.
   Context {A} (P : K → A → Prop).
   Implicit Types m : M A.
 
   Lemma map_Forall_to_list m : map_Forall P m ↔ Forall (uncurry P) (map_to_list m).
   Proof.
-    rewrite Forall_forall. split.
+    rewrite Forall_forall, map_Forall_lookup. split.
     - intros Hforall [i x]. rewrite elem_of_map_to_list. by apply (Hforall i x).
     - intros Hforall i x. rewrite <-elem_of_map_to_list. by apply (Hforall (i,x)).
   Qed.
   Lemma map_Forall_empty : map_Forall P (∅ : M A).
-  Proof. intros i x. by rewrite lookup_empty. Qed.
+  Proof. rewrite map_Forall_lookup. intros i x. by rewrite lookup_empty. Qed.
   Lemma map_Forall_impl (Q : K → A → Prop) m :
     map_Forall P m → (∀ i x, P i x → Q i x) → map_Forall Q m.
-  Proof. unfold map_Forall; naive_solver. Qed.
+  Proof. rewrite !map_Forall_lookup. naive_solver. Qed.
   Lemma map_Forall_insert_1_1 m i x : map_Forall P (<[i:=x]>m) → P i x.
-  Proof. intros Hm. by apply Hm; rewrite lookup_insert. Qed.
+  Proof.
+    rewrite map_Forall_lookup. intros Hm. by apply Hm; rewrite lookup_insert.
+  Qed.
   Lemma map_Forall_insert_1_2 m i x :
     m !! i = None → map_Forall P (<[i:=x]>m) → map_Forall P m.
   Proof.
+    rewrite !map_Forall_lookup.
     intros ? Hm j y ?; apply Hm. by rewrite lookup_insert_ne by congruence.
   Qed.
   Lemma map_Forall_insert_2 m i x :
     P i x → map_Forall P m → map_Forall P (<[i:=x]>m).
-  Proof. intros ?? j y; rewrite lookup_insert_Some; naive_solver. Qed.
+  Proof.
+    rewrite !map_Forall_lookup.
+    intros ?? j y; rewrite lookup_insert_Some; naive_solver.
+  Qed.
   Lemma map_Forall_insert m i x :
     m !! i = None → map_Forall P (<[i:=x]>m) ↔ P i x ∧ map_Forall P m.
   Proof.
@@ -1486,23 +1506,19 @@ Section map_Forall.
   Lemma map_Forall_singleton (i : K) (x : A) :
     map_Forall P ({[i := x]} : M A) ↔ P i x.
   Proof.
-    unfold map_Forall. setoid_rewrite lookup_singleton_Some. naive_solver.
+    rewrite map_Forall_lookup. setoid_rewrite lookup_singleton_Some.
+    naive_solver.
   Qed.
   Lemma map_Forall_delete m i : map_Forall P m → map_Forall P (delete i m).
-  Proof. intros Hm j x; rewrite lookup_delete_Some. naive_solver. Qed.
-  Lemma map_Forall_lookup m :
-    map_Forall P m ↔ ∀ i x, m !! i = Some x → P i x.
-  Proof. done. Qed.
-  Lemma map_Forall_lookup_1 m i x :
-    map_Forall P m → m !! i = Some x → P i x.
-  Proof. intros ?. by apply map_Forall_lookup. Qed.
-  Lemma map_Forall_lookup_2 m :
-    (∀ i x, m !! i = Some x → P i x) → map_Forall P m.
-  Proof. intros ?. by apply map_Forall_lookup. Qed.
+  Proof.
+    rewrite !map_Forall_lookup. intros Hm j x.
+    rewrite lookup_delete_Some. naive_solver.
+  Qed.
+
   Lemma map_Forall_fmap {B} (f : B → A) (m : M B) :
     map_Forall P (f <$> m) ↔ map_Forall (λ k, (P k ∘ f)) m.
   Proof.
-    unfold map_Forall. setoid_rewrite lookup_fmap.
+    rewrite !map_Forall_lookup. setoid_rewrite lookup_fmap.
     setoid_rewrite fmap_Some. naive_solver.
   Qed.
 
@@ -1527,38 +1543,65 @@ Section map_Forall.
   Lemma map_not_Forall (m : M A) :
     ¬map_Forall P m ↔ ∃ i x, m !! i = Some x ∧ ¬P i x.
   Proof.
-    split; [|intros (i&x&?&?) Hm; specialize (Hm i x); tauto].
-    rewrite map_Forall_to_list. intros Hm.
-    apply (not_Forall_Exists _), Exists_exists in Hm.
-    destruct Hm as ([i x]&?&?). exists i, x. by rewrite <-elem_of_map_to_list.
+    split.
+    - rewrite map_Forall_to_list. intros Hm.
+      apply (not_Forall_Exists _), Exists_exists in Hm.
+      destruct Hm as ([i x]&?&?). exists i, x. by rewrite <-elem_of_map_to_list.
+    - rewrite map_Forall_lookup. naive_solver.
   Qed.
 End map_Forall.
 
 (** ** Properties of the [map_Exists] predicate *)
+Lemma map_Exists_lookup {A} (P : K → A → Prop) m :
+  map_Exists P m ↔ ∃ i x, m !! i = Some x ∧ P i x.
+Proof.
+  apply (map_fold_ind (λ r m, r ↔ ∃ i x, m !! i = Some x ∧ P i x)).
+  - setoid_rewrite lookup_empty. naive_solver.
+  - intros i x m' ?? ->.
+    setoid_rewrite lookup_insert_Some. split; [|naive_solver].
+    intros [?|(i'&x'&?&?)]; [|destruct (decide (i = i'))]; naive_solver.
+Qed.
+Lemma map_Exists_lookup_1 {A} (P : K → A → Prop) m :
+  map_Exists P m → ∃ i x, m !! i = Some x ∧ P i x.
+Proof. by rewrite map_Exists_lookup. Qed.
+Lemma map_Exists_lookup_2 {A} (P : K → A → Prop) m i x :
+  m !! i = Some x → P i x → map_Exists P m.
+Proof. rewrite map_Exists_lookup. by eauto. Qed.
+
 Section map_Exists.
   Context {A} (P : K → A → Prop).
   Implicit Types m : M A.
 
   Lemma map_Exists_to_list m : map_Exists P m ↔ Exists (uncurry P) (map_to_list m).
   Proof.
-    rewrite Exists_exists. split.
+    rewrite map_Exists_lookup, Exists_exists. split.
     - intros [? [? [? ?]]]. eexists (_, _). by rewrite elem_of_map_to_list.
     - intros [[??] [??]]. eexists _, _. by rewrite <-elem_of_map_to_list.
   Qed.
   Lemma map_Exists_empty : ¬ map_Exists P (∅ : M A).
-  Proof. intros [?[?[Hm ?]]]. by rewrite lookup_empty in Hm. Qed.
+  Proof.
+    rewrite map_Exists_lookup. intros [?[? [Hm ?]]].
+    by rewrite lookup_empty in Hm.
+  Qed.
   Lemma map_Exists_impl (Q : K → A → Prop) m :
     map_Exists P m → (∀ i x, P i x → Q i x) → map_Exists Q m.
-  Proof. unfold map_Exists; naive_solver. Qed.
+  Proof. rewrite !map_Exists_lookup; naive_solver. Qed.
   Lemma map_Exists_insert_1 m i x :
     map_Exists P (<[i:=x]>m) → P i x ∨ map_Exists P m.
-  Proof. intros [j[y[?%lookup_insert_Some ?]]]. unfold map_Exists. naive_solver. Qed.
+  Proof.
+    rewrite !map_Exists_lookup. intros [j[y[?%lookup_insert_Some ?]]].
+    naive_solver.
+  Qed.
   Lemma map_Exists_insert_2_1 m i x : P i x → map_Exists P (<[i:=x]>m).
-  Proof. intros Hm. exists i, x. by rewrite lookup_insert. Qed.
+  Proof.
+    rewrite map_Exists_lookup. intros Hm.
+    exists i, x. by rewrite lookup_insert.
+  Qed.
   Lemma map_Exists_insert_2_2 m i x :
     m !! i = None → map_Exists P m → map_Exists P (<[i:=x]>m).
   Proof.
-    intros Hm [j[y[??]]]. exists j, y. by rewrite lookup_insert_ne by congruence.
+    rewrite !map_Exists_lookup. intros Hm (j & y & ? & ?).
+    exists j, y. by rewrite lookup_insert_ne by congruence.
   Qed.
   Lemma map_Exists_insert m i x :
     m !! i = None → map_Exists P (<[i:=x]>m) ↔ P i x ∨ map_Exists P m.
@@ -1569,22 +1612,15 @@ Section map_Exists.
   Lemma map_Exists_singleton (i : K) (x : A) :
     map_Exists P ({[i := x]} : M A) ↔ P i x.
   Proof.
-    unfold map_Exists. setoid_rewrite lookup_singleton_Some. naive_solver.
+    rewrite !map_Exists_lookup.
+    setoid_rewrite lookup_singleton_Some. naive_solver.
   Qed.
   Lemma map_Exists_delete m i : map_Exists P (delete i m) → map_Exists P m.
   Proof.
-    intros [j [y [Hm ?]]]. rewrite lookup_delete_Some in Hm.
-    unfold map_Exists. naive_solver.
+    rewrite !map_Exists_lookup. intros [j [y [Hm ?]]].
+    rewrite lookup_delete_Some in Hm. naive_solver.
   Qed.
-  Lemma map_Exists_lookup m :
-    map_Exists P m ↔ ∃ i x, m !! i = Some x ∧ P i x.
-  Proof. done. Qed.
-  Lemma map_Exists_lookup_1 m :
-    map_Exists P m → ∃ i x, m !! i = Some x ∧ P i x.
-  Proof. by rewrite map_Exists_lookup. Qed.
-  Lemma map_Exists_lookup_2 m i x :
-    m !! i = Some x → P i x → map_Exists P m.
-  Proof. rewrite map_Exists_lookup. by eauto. Qed.
+
   Lemma map_Exists_foldr_delete m is :
     map_Exists P (foldr delete m is) → map_Exists P m.
   Proof. induction is; eauto using map_Exists_delete. Qed.
@@ -1607,7 +1643,7 @@ Section map_Exists.
 
   Lemma map_not_Exists (m : M A) :
     ¬map_Exists P m ↔ map_Forall (λ i x, ¬ P i x) m.
-  Proof. unfold map_Exists, map_Forall; naive_solver. Qed.
+  Proof. rewrite map_Exists_lookup, map_Forall_lookup; naive_solver. Qed.
 
   Context `{∀ i x, Decision (P i x)}.
   Global Instance map_Exists_dec m : Decision (map_Exists P m).
@@ -1723,7 +1759,8 @@ Section map_filter.
   Lemma map_filter_empty_iff m :
     filter P m = ∅ ↔ map_Forall (λ i x, ¬P (i,x)) m.
   Proof.
-    rewrite map_empty. setoid_rewrite map_lookup_filter_None. split.
+    rewrite map_empty, map_Forall_lookup.
+    setoid_rewrite map_lookup_filter_None. split.
     - intros Hm i x Hi. destruct (Hm i); naive_solver.
     - intros Hm i. destruct (m !! i) as [x|] eqn:?; [|by auto].
       right; intros ? [= <-]. by apply Hm.
@@ -2151,7 +2188,7 @@ Section Forall2.
   Lemma map_relation_alt (m1 : M A) (m2 : M B) :
     map_relation R P Q m1 m2 ↔ map_Forall (λ _, Is_true) (merge f m1 m2).
   Proof.
-    split.
+    rewrite map_Forall_lookup. split.
     - intros Hm i P'; rewrite lookup_merge; intros.
       specialize (Hm i). destruct (m1 !! i), (m2 !! i);
         simplify_eq/=; auto using bool_decide_pack.
@@ -2686,13 +2723,22 @@ Proof.
 Qed.
 Lemma map_Forall_union_1_1 {A} (m1 m2 : M A) P :
   map_Forall P (m1 ∪ m2) → map_Forall P m1.
-Proof. intros HP i x ?. apply HP, lookup_union_Some_raw; auto. Qed.
+Proof.
+  rewrite !map_Forall_lookup. intros HP i x ?.
+  apply HP, lookup_union_Some_raw; auto.
+Qed.
 Lemma map_Forall_union_1_2 {A} (m1 m2 : M A) P :
   m1 ##ₘ m2 → map_Forall P (m1 ∪ m2) → map_Forall P m2.
-Proof. intros ? HP i x ?. apply HP, lookup_union_Some; auto. Qed.
+Proof.
+  rewrite !map_Forall_lookup. intros ? HP i x ?.
+  apply HP, lookup_union_Some; auto.
+Qed.
 Lemma map_Forall_union_2 {A} (m1 m2 : M A) P :
   map_Forall P m1 → map_Forall P m2 → map_Forall P (m1 ∪ m2).
-Proof. intros ???? [|[]]%lookup_union_Some_raw; eauto. Qed.
+Proof.
+  rewrite !map_Forall_lookup.
+  intros ???? [|[]]%lookup_union_Some_raw; eauto.
+Qed.
 Lemma map_Forall_union {A} (m1 m2 : M A) P :
   m1 ##ₘ m2 →
   map_Forall P (m1 ∪ m2) ↔ map_Forall P m1 ∧ map_Forall P m2.

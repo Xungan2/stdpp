@@ -20,18 +20,19 @@ Global Instance hashset_elem_of: ElemOf A (hashset hash) := λ x m, ∃ l,
   hashset_car m !! hash x = Some l ∧ x ∈ l.
 
 Global Program Instance hashset_empty: Empty (hashset hash) := Hashset ∅ _.
-Next Obligation. by intros n X; simpl_map. Qed.
+Next Obligation. apply map_Forall_empty. Qed.
 Global Program Instance hashset_singleton: Singleton A (hashset hash) := λ x,
   Hashset {[ hash x := [x] ]} _.
 Next Obligation.
-  intros x n l [<- <-]%lookup_singleton_Some.
+  intros x. apply map_Forall_singleton.
   rewrite Forall_singleton; auto using NoDup_singleton.
 Qed.
 Global Program Instance hashset_union: Union (hashset hash) := λ m1 m2,
   let (m1,Hm1) := m1 in let (m2,Hm2) := m2 in
   Hashset (union_with (λ l k, Some (list_union l k)) m1 m2) _.
 Next Obligation.
-  intros _ _ m1 Hm1 m2 Hm2 n l'; rewrite lookup_union_with_Some.
+  intros _ _ m1 Hm1 m2 Hm2. rewrite map_Forall_lookup in Hm1, Hm2 |- *.
+  intros n l'; rewrite lookup_union_with_Some.
   intros [[??]|[[??]|(l&k&?&?&?)]]; simplify_eq/=; auto.
   split; [apply Forall_list_union|apply NoDup_list_union];
     first [by eapply Hm1; eauto | by eapply Hm2; eauto].
@@ -41,7 +42,8 @@ Global Program Instance hashset_intersection: Intersection (hashset hash) := λ 
   Hashset (intersection_with (λ l k,
     let l' := list_intersection l k in guard (l' ≠ []);; Some l') m1 m2) _.
 Next Obligation.
-  intros _ _ m1 Hm1 m2 Hm2 n l'. rewrite lookup_intersection_with_Some.
+  intros _ _ m1 Hm1 m2 Hm2. rewrite map_Forall_lookup in Hm1, Hm2 |- *.
+  intros n l'. rewrite lookup_intersection_with_Some.
   intros (?&?&?&?&?); simplify_option_eq.
   split; [apply Forall_list_intersection|apply NoDup_list_intersection];
     first [by eapply Hm1; eauto | by eapply Hm2; eauto].
@@ -51,7 +53,8 @@ Global Program Instance hashset_difference: Difference (hashset hash) := λ m1 m
   Hashset (difference_with (λ l k,
     let l' := list_difference l k in guard (l' ≠ []);; Some l') m1 m2) _.
 Next Obligation.
-  intros _ _ m1 Hm1 m2 Hm2 n l'. rewrite lookup_difference_with_Some.
+  intros _ _ m1 Hm1 m2 Hm2. rewrite map_Forall_lookup in Hm1, Hm2 |- *.
+  intros n l'. rewrite lookup_difference_with_Some.
   intros [[??]|(?&?&?&?&?)]; simplify_option_eq; auto.
   split; [apply Forall_list_difference|apply NoDup_list_difference];
     first [by eapply Hm1; eauto | by eapply Hm2; eauto].
@@ -100,7 +103,8 @@ Proof.
     intros [m Hm] x; simpl. setoid_rewrite elem_of_list_bind. split.
     { intros ([n l]&Hx&Hn); simpl in *; rewrite elem_of_map_to_list in Hn.
       cut (hash x = n); [intros <-; eauto|].
-      eapply (Forall_forall (λ x, hash x = n) l); eauto. eapply Hm; eauto. }
+      eapply (Forall_forall (λ x, hash x = n) l); eauto.
+      rewrite map_Forall_lookup in Hm. eapply Hm; eauto. }
     intros (l&?&?). exists (hash x, l); simpl. by rewrite elem_of_map_to_list.
   - unfold elements, hashset_elements. intros [m Hm]; simpl.
     rewrite map_Forall_to_list in Hm. generalize (NoDup_fst_map_to_list m).
