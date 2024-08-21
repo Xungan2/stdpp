@@ -657,6 +657,7 @@ Section more_lemmas.
     X ⊆ Y ↔
     map_relation Pos.le (λ _, False) (λ _, True) (gmultiset_car X) (gmultiset_car Y).
   Proof.
+    rewrite map_relation_lookup.
     apply forall_proper; intros x. unfold multiplicity.
     destruct (gmultiset_car X !! x), (gmultiset_car Y !! x); naive_solver lia.
   Qed.
