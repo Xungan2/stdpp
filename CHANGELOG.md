@@ -19,6 +19,9 @@ API-breaking change is listed.
 - Rename `minimal_exists` to `minimal_exists_elem_of` and
   `minimal_exists_L` to `minimal_exists_elem_of_L`.
   Add new `minimal_exists` lemma. (by Lennard Gäher)
+- Add `map_fold_foldr` as a law to the `FinMap` interface, and remove the
+  requirement (of the former derived version) that the function parameter should
+  be associative/commutative.
 
 The following `sed` script should perform most of the renaming
 (on macOS, replace `sed` by `gsed`, installed via e.g. `brew install gnu-sed`).
