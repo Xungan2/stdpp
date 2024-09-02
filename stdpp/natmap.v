@@ -178,6 +178,14 @@ Proof.
     by (by destruct i, mx, l').
   apply Hinsert; [by apply natmap_cons_canon_wf|by destruct mx, l'].
 Qed.
+Lemma nat_map_fold_raw_foldr {A B} (f : nat → A → B → B) j b nxs l :
+  natmap_fold_raw f j (foldr (uncurry f) b nxs) l
+  = foldr (uncurry f) b (natmap_fold_raw (λ i x, ((i,x) ::.)) j nxs l).
+Proof.
+  revert j b nxs. induction l as [|mx l IH]; intros j b pxs; simpl; [done|].
+  rewrite <-IH. by destruct mx.
+Qed.
+
 Global Instance natmap_fold {A} : MapFold nat A (natmap A) := λ B f d m,
   let (l,_) := m in natmap_fold_raw f 0 d l.
 
@@ -228,6 +236,7 @@ Proof.
     intros i x l r Hl ? H Hxl. rewrite Nat.add_0_r.
     replace (NatMap _ Hxl) with (<[i:=x]> (NatMap _ Hl)) by (by apply natmap_eq).
     by apply Hinsert.
+  - intros A B f b [??]. apply (nat_map_fold_raw_foldr _ 0 _ []).
 Qed.
 
 Fixpoint strip_Nones {A} (l : list (option A)) : list (option A) :=

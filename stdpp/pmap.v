@@ -322,17 +322,26 @@ Section Pmap_merge.
 End Pmap_merge.
 
 Section Pmap_fold.
-  Context {A B} (f : positive → A → B → B).
   Local Notation Pmap_fold f := (Pmap_fold_aux (Pmap_ne_fold f)).
 
-  Local Lemma Pmap_fold_PNode i y ml mx mr :
+  Local Lemma Pmap_fold_PNode {A B} (f : positive → A → B → B) i y ml mx mr :
     PNode_valid ml mx mr →
     Pmap_fold f i y (PNode ml mx mr) = Pmap_fold f i~1
       (Pmap_fold f i~0
         match mx with None => y | Some x => f (Pos.reverse i) x y end ml) mr.
   Proof. by destruct ml, mx, mr. Qed.
 
-  Local Lemma Pmap_fold_ind (P : B → Pmap A → Prop) (b : B) j :
+  Local Lemma Pmap_fold_foldr {A B} (f : positive → A → B → B) j b pxs mt :
+    Pmap_fold f j (foldr (uncurry f) b pxs) mt
+    = foldr (uncurry f) b (Pmap_fold (λ i x, ((i,x) ::.)) j pxs mt).
+  Proof.
+    revert j b pxs.
+    induction mt as [|ml mx mr ? IHl IHr] using Pmap_ind; intros j b pxs; [done|].
+    rewrite !Pmap_fold_PNode by done. rewrite <-IHr, <-IHl. by destruct mx.
+  Qed.
+
+  Local Lemma Pmap_fold_ind {A B} (f : positive → A → B → B)
+      (P : B → Pmap A → Prop) (b : B) j :
     P b PEmpty →
     (∀ i x mt r, mt !! i = None →
       P r mt → P (f (Pos.reverse_go i j) x r) (<[i:=x]> mt)) →
@@ -371,6 +380,7 @@ Proof.
   - intros. apply Pmap_lookup_omap.
   - intros. apply Pmap_lookup_merge.
   - intros A B P f b Hemp Hinsert. by apply (Pmap_fold_ind f P).
+  - intros A B f b m. apply (Pmap_fold_foldr f 1 _ []).
 Qed.
 
 (** Type annotation [list (positive * A)] seems needed in Coq 8.14, not in more

@@ -28,6 +28,11 @@ Global Arguments map_fold {_ _ _ _ _} _ _ _.
 Global Hint Mode MapFold - - ! : typeclass_instances.
 Global Hint Mode MapFold ! - - : typeclass_instances.
 
+(** Convert a map into an association list. Used in [map_fold_foldr] law of
+[FinMap] *)
+Definition map_to_list `{MapFold K A M} : M → list (K * A) :=
+  map_fold (λ i x, ((i,x) ::.)) [].
+
 (** Make sure that [map_fold] (and definitions based on it) are not unfolded
 too eagerly by unification. See [only_evens_Some] in [tests/pmap_gmap] for an
 example. We use level 1 because it is the least level for which the test works. *)
@@ -68,7 +73,14 @@ Class FinMap K M `{FMap M, ∀ A, Lookup K A (M A), ∀ A, Empty (M A), ∀ A,
   map_fold_ind {A B} (P : B → M A → Prop) (f : K → A → B → B) (b : B) :
     P b ∅ →
     (∀ i x m r, m !! i = None → P r m → P (f i x r) (<[i:=x]> m)) →
-    ∀ m, P (map_fold f b m) m
+    ∀ m, P (map_fold f b m) m;
+  (** The rule [map_fold_foldr] expresses a form of parametricity: it says that
+  regardless of [A], [B], [f], and [b], the function [map_fold f b m] will
+  always traverse the map [m] in the same order. Namely the order of converting
+  the map into a list (which itself is implemented using [map_fold], see the
+  definition of [map_to_list] above). *)
+  map_fold_foldr {A B} (f : K → A → B → B) b (m : M A) :
+    map_fold f b m = foldr (uncurry f) b (map_to_list m);
 }.
 
 (** * Derived operations *)
@@ -88,8 +100,6 @@ Definition list_to_map `{Insert K A M, Empty M} : list (K * A) → M :=
 
 Global Instance map_size `{MapFold K A M} : Size M :=
   map_fold (λ _ _, S) 0.
-Definition map_to_list `{MapFold K A M} : M → list (K * A) :=
-  map_fold (λ i x, ((i,x) ::.)) [].
 
 Definition map_to_set `{MapFold K A M,
     Singleton B C, Empty C, Union C} (f : K → A → B) (m : M) : C :=
@@ -1317,55 +1327,13 @@ Lemma elem_of_map_to_set_pair `{SemiSet (K * A) C} (m : M A) i x :
 Proof. rewrite elem_of_map_to_set. naive_solver. Qed.
 
 (** ** The fold operation *)
-Lemma map_fold_foldr {A B} (R : relation B) `{!PreOrder R} (l : list (K * A))
-    (f : K → A → B → B) (b : B) m :
-  (∀ j z, Proper (R ==> R) (f j z)) →
-  (∀ j1 j2 z1 z2 y,
-    j1 ≠ j2 → m !! j1 = Some z1 → m !! j2 = Some z2 →
-    R (f j1 z1 (f j2 z2 y)) (f j2 z2 (f j1 z1 y))) →
-  map_to_list m ≡ₚ l →
-  R (map_fold f b m) (foldr (uncurry f) b l).
-Proof.
-  intros Hf_proper. revert l. apply (map_fold_ind (λ r m, ∀ l,
-    (∀ j1 j2 z1 z2 y,
-      j1 ≠ j2 → m !! j1 = Some z1 → m !! j2 = Some z2 →
-      R (f j1 z1 (f j2 z2 y)) (f j2 z2 (f j1 z1 y))) →
-    map_to_list m ≡ₚ l →
-    R r (foldr (uncurry f) b l))); clear m.
-  { intros [|x l] _; simpl; [done|].
-    by rewrite map_to_list_empty, Permutation_nil_l. }
-  intros i x m r ? IH l Hf Hl. rewrite map_to_list_insert in Hl by done.
-  etrans; [|apply (foldr_permutation R), Hl]; simpl.
-  - f_equiv. apply IH; [|done]. intros j1 j2 z1 z2 y ???.
-    apply Hf; [done|rewrite lookup_insert_Some; naive_solver..].
-  - intros []; apply _.
-  - intros j1 [k1 y1] j2 [k2 y2] c Hj Hj1 Hj2. apply Hf.
-    + intros ->. eapply Hj, (NoDup_lookup ((i,x) :: map_to_list m).*1).
-      * csimpl. apply NoDup_cons_2, NoDup_fst_map_to_list.
-        intros ([??]&?&?%elem_of_map_to_list)%elem_of_list_fmap; naive_solver.
-      * by rewrite list_lookup_fmap, Hj1.
-      * by rewrite list_lookup_fmap, Hj2.
-    + apply elem_of_map_to_list. rewrite map_to_list_insert by done.
-      by eapply elem_of_list_lookup_2.
-    + apply elem_of_map_to_list. rewrite map_to_list_insert by done.
-      by eapply elem_of_list_lookup_2.
-Qed.
-
 Lemma map_fold_empty {A B} (f : K → A → B → B) (b : B) :
   map_fold f b ∅ = b.
-Proof.
-  apply (map_fold_foldr _ []); [solve_proper|..].
-  - intros j1 j2 z1 z2 y. by rewrite !lookup_empty.
-  - by rewrite map_to_list_empty.
-Qed.
+Proof. by rewrite map_fold_foldr, map_to_list_empty. Qed.
 
 Lemma map_fold_singleton {A B} (f : K → A → B → B) (b : B) i x :
   map_fold f b {[i:=x]} = f i x b.
-Proof.
-  apply (map_fold_foldr _ [(i,x)]); [solve_proper|..].
-  - intros j1 j2 z1 z2 y ?. rewrite !lookup_singleton_Some. naive_solver.
-  - by rewrite map_to_list_singleton.
-Qed.
+Proof. by rewrite map_fold_foldr, map_to_list_singleton. Qed.
 
 Lemma map_fold_insert {A B} (R : relation B) `{!PreOrder R}
     (f : K → A → B → B) (b : B) (i : K) (x : A) (m : M A) :
@@ -1376,12 +1344,17 @@ Lemma map_fold_insert {A B} (R : relation B) `{!PreOrder R}
   m !! i = None →
   R (map_fold f b (<[i:=x]> m)) (f i x (map_fold f b m)).
 Proof.
-  intros Hf_proper Hf Hi. trans (f i x (foldr (uncurry f) b (map_to_list m))).
-  - apply (map_fold_foldr _ ((i,x) :: map_to_list m)); [solve_proper|done|].
-    by rewrite map_to_list_insert by done.
-  - f_equiv. apply (map_fold_foldr (flip R)); [solve_proper| |done].
-    intros j1 j2 z1 z2 y ???.
-    apply Hf; rewrite ?lookup_insert_Some; naive_solver.
+  intros Hf_proper Hf Hi. rewrite !map_fold_foldr.
+  change (f i x) with (uncurry f (i,x)). rewrite <-foldr_cons.
+  assert (∀ kz, Proper (R ==> R) (uncurry f kz)) by (intros []; solve_proper).
+  eapply (foldr_permutation R (uncurry f) b), map_to_list_insert; [|done].
+  intros j1 [k1 y1] j2 [k2 y2] c Hj Hj1 Hj2. apply Hf.
+  - intros ->.
+    eapply Hj, NoDup_lookup; [apply (NoDup_fst_map_to_list (<[i:=x]> m))| | ].
+    + by rewrite list_lookup_fmap, Hj1.
+    + by rewrite list_lookup_fmap, Hj2.
+  - by eapply elem_of_map_to_list, elem_of_list_lookup_2.
+  - by eapply elem_of_map_to_list, elem_of_list_lookup_2.
 Qed.
 
 Lemma map_fold_insert_L {A B} (f : K → A → B → B) (b : B) (i : K) (x : A) (m : M A) :

@@ -62,6 +62,11 @@ Proof.
       replace (NMap (Some x) ∅) with (<[0:=x]> ∅ : Nmap _) by done.
       by apply Hinsert. }
     intros i x t r ??. by apply (Hinsert (N.pos i) x (NMap mx t)).
+  - intros A B f b [mx m]. unfold map_to_list, map_fold; simpl.
+    rewrite !map_fold_foldr.
+    revert f. induction (map_to_list m) as [|[p x] pxs IH]; intros f; simpl.
+    + by destruct mx.
+    + by rewrite <-IH.
 Qed.
 
 (** * Finite sets *)

@@ -442,45 +442,57 @@ Section gmap_merge.
   Qed.
 End gmap_merge.
 
-Section gmap_fold.
-  Context {A B} (f : positive → A → B → B).
+Local Lemma gmap_dep_fold_GNode {A B} (f : positive → A → B → B)
+    {P} i y (ml : gmap_dep A P~0) mx mr :
+  GNode_valid ml mx mr →
+  gmap_dep_fold f i y (GNode ml mx mr) = gmap_dep_fold f i~1
+    (gmap_dep_fold f i~0
+      match mx with None => y | Some (_,x) => f (Pos.reverse i) x y end ml) mr.
+Proof. by destruct ml, mx as [[]|], mr. Qed.
 
-  Local Lemma gmap_dep_fold_GNode {P} i y (ml : gmap_dep A P~0) mx mr :
-    GNode_valid ml mx mr →
-    gmap_dep_fold f i y (GNode ml mx mr) = gmap_dep_fold f i~1
-      (gmap_dep_fold f i~0
-        match mx with None => y | Some (_,x) => f (Pos.reverse i) x y end ml) mr.
-  Proof. by destruct ml, mx as [[]|], mr. Qed.
+Local Lemma gmap_dep_fold_foldr `{Countable K} {A B} (f : K → A → B → B)
+    {P} j b pxs (mt : gmap_dep A P) :
+  gmap_dep_fold (λ i x, match decode i with Some k => f k x | None => id end)
+    j (foldr (uncurry f) b pxs) mt
+  = foldr (uncurry f) b (gmap_dep_fold
+      (λ i x, match decode i with Some k => ((k,x) ::.) | None => id end)
+      j pxs mt).
+Proof.
+  revert j b pxs. induction mt as [|P ml mx mr ? IHl IHr]
+    using gmap_dep_ind; intros j b pxs; [done|].
+  rewrite !gmap_dep_fold_GNode by done. rewrite <-IHr, <-IHl.
+  destruct mx as [[]|]; [|done]. by destruct (decode (Pos.reverse j)).
+Qed.
 
-  Local Lemma gmap_dep_fold_ind {P} (Q : B → gmap_dep A P → Prop) (b : B) j :
-    Q b GEmpty →
-    (∀ i p x mt r, gmap_dep_lookup i mt = None →
-      Q r mt →
-      Q (f (Pos.reverse_go i j) x r) (gmap_dep_partial_alter (λ _, Some x) i p mt)) →
-    ∀ mt, Q (gmap_dep_fold f j b mt) mt.
-  Proof.
-    intros Hemp Hinsert mt. revert Q b j Hemp Hinsert.
-    induction mt as [|P ml mx mr ? IHl IHr] using gmap_dep_ind;
-      intros Q b j Hemp Hinsert; [done|].
-    rewrite gmap_dep_fold_GNode by done.
-    apply (IHr (λ y mt, Q y (GNode ml mx mt))).
-    { apply (IHl (λ y mt, Q y (GNode mt mx GEmpty))).
-      { destruct mx as [[p x]|]; [|done].
-        replace (GNode GEmpty (Some (p,x)) GEmpty) with
-          (gmap_dep_partial_alter (λ _, Some x) 1 p GEmpty) by done.
-        by apply Hinsert. }
-      intros i p x mt r ??.
-      replace (GNode (gmap_dep_partial_alter (λ _, Some x) i p mt) mx GEmpty)
-        with (gmap_dep_partial_alter (λ _, Some x) (i~0) p (GNode mt mx GEmpty))
-        by (by destruct mt, mx as [[]|]).
-      apply Hinsert; by rewrite ?gmap_dep_lookup_GNode. }
+Local Lemma gmap_dep_fold_ind {A B} (f : positive → A → B → B)
+    {P} (Q : B → gmap_dep A P → Prop) (b : B) j :
+  Q b GEmpty →
+  (∀ i p x mt r, gmap_dep_lookup i mt = None →
+    Q r mt →
+    Q (f (Pos.reverse_go i j) x r) (gmap_dep_partial_alter (λ _, Some x) i p mt)) →
+  ∀ mt, Q (gmap_dep_fold f j b mt) mt.
+Proof.
+  intros Hemp Hinsert mt. revert Q b j Hemp Hinsert.
+  induction mt as [|P ml mx mr ? IHl IHr] using gmap_dep_ind;
+    intros Q b j Hemp Hinsert; [done|].
+  rewrite gmap_dep_fold_GNode by done.
+  apply (IHr (λ y mt, Q y (GNode ml mx mt))).
+  { apply (IHl (λ y mt, Q y (GNode mt mx GEmpty))).
+    { destruct mx as [[p x]|]; [|done].
+      replace (GNode GEmpty (Some (p,x)) GEmpty) with
+        (gmap_dep_partial_alter (λ _, Some x) 1 p GEmpty) by done.
+      by apply Hinsert. }
     intros i p x mt r ??.
-    replace (GNode ml mx (gmap_dep_partial_alter (λ _, Some x) i p mt))
-      with (gmap_dep_partial_alter (λ _, Some x) (i~1) p (GNode ml mx mt))
-      by (by destruct ml, mx as [[]|], mt).
-    apply Hinsert; by rewrite ?gmap_dep_lookup_GNode.
-  Qed.
-End gmap_fold.
+    replace (GNode (gmap_dep_partial_alter (λ _, Some x) i p mt) mx GEmpty)
+      with (gmap_dep_partial_alter (λ _, Some x) (i~0) p (GNode mt mx GEmpty))
+      by (by destruct mt, mx as [[]|]).
+    apply Hinsert; by rewrite ?gmap_dep_lookup_GNode. }
+  intros i p x mt r ??.
+  replace (GNode ml mx (gmap_dep_partial_alter (λ _, Some x) i p mt))
+    with (gmap_dep_partial_alter (λ _, Some x) (i~1) p (GNode ml mx mt))
+    by (by destruct ml, mx as [[]|], mt).
+  apply Hinsert; by rewrite ?gmap_dep_lookup_GNode.
+Qed.
 
 (** Instance of the finite map type class *)
 Global Instance gmap_finmap `{Countable K} : FinMap K (gmap K).
@@ -499,6 +511,7 @@ Proof.
     intros i [Hk] x mt r ??; simpl. destruct (fmap_Some_1 _ _ _ Hk) as (k&->&->).
     assert (GMapKey Hk = gmap_key_encode k) as -> by (apply proof_irrel).
     by apply (Hinsert _ _ (GMap mt)).
+  - intros A B f b [mt]. apply (gmap_dep_fold_foldr _ 1 _ [] mt).
 Qed.
 
 Global Program Instance gmap_countable

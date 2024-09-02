@@ -68,6 +68,13 @@ Proof.
         by apply Hinsert. }
       intros i x t' r ??. by apply (Hinsert (Z.neg i) x (ZMap mx ∅ t')). }
     intros i x t r ??. by apply (Hinsert (Z.pos i) x (ZMap mx t t')).
+  - intros A B f b [mx mp mn]. unfold map_to_list, map_fold; simpl.
+    rewrite !map_fold_foldr.
+    revert f. induction (map_to_list mp) as [|[p x] pxs IH]; simpl.
+    + induction (map_to_list mn) as [|[p x] pxs IH]; intros f; simpl.
+      * by destruct mx.
+      * by rewrite <-IH.
+    + intros f. by rewrite <-IH.
 Qed.
 
 (** * Finite sets *)
