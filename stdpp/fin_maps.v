@@ -2255,7 +2255,7 @@ Qed.
 (** ** Properties on the [map_relation] relation *)
 Section map_relation.
   Context {A B} (R : K → A → B → Prop) (P : K → A → Prop) (Q : K → B → Prop).
-  Context `{!∀ i x y, Decision (R i x y),
+  Context `{!∀ i, RelDecision (R i),
     !∀ i x, Decision (P i x), !∀ i y, Decision (Q i y)}.
 
   (** The function [f] and lemma [map_relation_alt] are helpers to prove the

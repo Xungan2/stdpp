@@ -345,7 +345,7 @@ Lemma set_fold_comm_acc {B} (f : A → B → B) (g : B → B) (b : B) X :
 Proof. intros. apply (set_fold_comm_acc_strong _); [solve_proper|auto]. Qed.
 
 (** * Minimal elements *)
-Lemma minimal_exists_elem_of R `{!Transitive R, ∀ x y, Decision (R x y)} (X : C) :
+Lemma minimal_exists_elem_of R `{!Transitive R, !RelDecision R} (X : C) :
   X ≢ ∅ → ∃ x, x ∈ X ∧ minimal R x X.
 Proof.
   pattern X; apply set_ind; clear X.
@@ -361,13 +361,12 @@ Proof.
   exists x; split; [set_solver|].
   rewrite HX, (right_id _ (∪)). apply singleton_minimal.
 Qed.
-Lemma minimal_exists_elem_of_L R `{!LeibnizEquiv C, !Transitive R,
-    ∀ x y, Decision (R x y)} (X : C) :
+Lemma minimal_exists_elem_of_L R
+    `{!LeibnizEquiv C, !Transitive R, !RelDecision R} (X : C) :
   X ≠ ∅ → ∃ x, x ∈ X ∧ minimal R x X.
 Proof. unfold_leibniz. apply (minimal_exists_elem_of R). Qed.
 
-Lemma minimal_exists R `{!Transitive R,
-    ∀ x y, Decision (R x y)} `{!Inhabited A} (X : C) :
+Lemma minimal_exists R `{!Transitive R, !RelDecision R, !Inhabited A} (X : C) :
   ∃ x, minimal R x X.
 Proof.
   destruct (set_choose_or_empty X) as [ (y & Ha) | Hne].

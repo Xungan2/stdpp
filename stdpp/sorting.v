@@ -5,7 +5,7 @@ From stdpp Require Export orders list.
 From stdpp Require Import options.
 
 Section merge_sort.
-  Context {A} (R : relation A) `{∀ x y, Decision (R x y)}.
+  Context {A} (R : relation A) `{!RelDecision R}.
 
   Fixpoint list_merge (l1 : list A) : list A → list A :=
     fix list_merge_aux l2 :=
@@ -111,7 +111,7 @@ Section sorted.
     | y :: l => cast_if (decide (R x y))
     end; abstract first [by constructor | by inv 1].
   Defined.
-  Global Instance Sorted_dec `{∀ x y, Decision (R x y)} : ∀ l,
+  Global Instance Sorted_dec `{!RelDecision R} : ∀ l,
     Decision (Sorted R l).
   Proof.
    refine
@@ -121,7 +121,7 @@ Section sorted.
     | x :: l => cast_if_and (decide (HdRel R x l)) (go l)
     end); clear go; abstract first [by constructor | by inv 1].
   Defined.
-  Global Instance StronglySorted_dec `{∀ x y, Decision (R x y)} : ∀ l,
+  Global Instance StronglySorted_dec `{!RelDecision R} : ∀ l,
     Decision (StronglySorted R l).
   Proof.
    refine
@@ -172,7 +172,7 @@ Qed.
 
 (** ** Correctness of merge sort *)
 Section merge_sort_correct.
-  Context  {A} (R : relation A) `{∀ x y, Decision (R x y)}.
+  Context  {A} (R : relation A) `{!RelDecision R}.
 
   Lemma list_merge_nil_l l2 : list_merge R [] l2 = l2.
   Proof. by destruct l2. Qed.
