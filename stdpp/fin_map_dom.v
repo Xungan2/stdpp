@@ -196,6 +196,33 @@ Proof.
   by rewrite !dom_insert, IH by done.
 Qed.
 
+(** The [map_Forall2] analogue to [map_Forall_lookup_2].
+
+    We prove [map_Forall2 R m1 m2] by assuming:
+    1. The domains of [m1] and [m2] are equivalent.
+    2. For every key [i] such that [m1 !! i = Some x1] and [m2 !! i = Some x2]
+       for some [x1] and [x2], then [R i x1 x2] holds.
+
+    We need [dom m1 ≡ dom m2] (1.) to hold to ensure [map_Forall2 R m1 m2].
+    Then if every key [i ∈ dom m1] satisfies (2.) then we may show
+    [map_Forall2 R m1 m2]. *)
+Lemma map_Forall2_lookup_2_dom {A B} (R : K → A → B → Prop) (m1 : M A) (m2 : M B) :
+  dom m1 ≡ dom m2 →
+  (∀ i x1 x2, m1 !! i = Some x1 → m2 !! i = Some x2 → R i x1 x2) →
+  map_Forall2 R m1 m2.
+Proof.
+  unfold map_Forall2.
+  intros Hdom Hmember i.
+  destruct (m1 !! i) as [x1 |] eqn:Hi1.
+  - pose proof elem_of_dom_2 _ _ _ Hi1 as Him1.
+    assert (i ∈ dom m2) as [x2 Hi2]%elem_of_dom by by rewrite <-Hdom.
+    specialize Hmember with (1:=Hi1) (2:=Hi2) as HRx.
+    rewrite Hi2. by constructor.
+  - pose proof not_elem_of_dom_2 _ _ Hi1 as Him1.
+    assert (i ∉ dom m2) as Hi2%not_elem_of_dom_1 by by rewrite <-Hdom.
+    rewrite Hi2. by constructor.
+Qed.
+
 (** Alternative definition of [dom] in terms of [map_to_list]. *)
 Lemma dom_alt {A} (m : M A) :
   dom m ≡ list_to_set (map_to_list m).*1.
