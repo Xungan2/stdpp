@@ -633,18 +633,27 @@ Global Instance const_proper `{R1 : relation A, R2 : relation B} (x : B) :
   Reflexive R2 → Proper (R1 ==> R2) (λ _, x).
 Proof. intros ? y1 y2; reflexivity. Qed.
 
+Class NotId {A} (a : A) := {}.
+Global Hint Mode NotId - ! : typeclass_instances.
+
+Global Hint Extern 1000 (NotId ?x) =>
+  lazymatch x with
+  | (fun x => x) => fail
+  | _ => constructor
+  end : typeclass_instances.
+
 Global Instance id_inj {A} : Inj (=) (=) (@id A).
 Proof. intros ??; auto. Qed.
 Global Instance compose_inj {A B C} R1 R2 R3 (f : A → B) (g : B → C) :
-  Inj R1 R2 f → Inj R2 R3 g → Inj R1 R3 (g ∘ f).
+  NotId f -> NotId g -> Inj R1 R2 f → Inj R2 R3 g → Inj R1 R3 (g ∘ f).
 Proof. red; intuition. Qed.
 
 Global Instance id_surj {A} : Surj (=) (@id A).
 Proof. intros y; exists y; reflexivity. Qed.
 Global Instance compose_surj {A B C} R (f : A → B) (g : B → C) :
-  Surj (=) f → Surj R g → Surj R (g ∘ f).
+  NotId f -> NotId g -> Surj (=) f → Surj R g → Surj R (g ∘ f).
 Proof.
-  intros ?? x. unfold compose. destruct (surj g x) as [y ?].
+  intros ???? x. unfold compose. destruct (surj g x) as [y ?].
   destruct (surj f y) as [z ?]. exists z. congruence.
 Qed.
 
