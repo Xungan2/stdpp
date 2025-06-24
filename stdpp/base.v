@@ -633,25 +633,30 @@ Global Instance const_proper `{R1 : relation A, R2 : relation B} (x : B) :
   Reflexive R2 → Proper (R1 ==> R2) (λ _, x).
 Proof. intros ? y1 y2; reflexivity. Qed.
 
+(** [NotId A a] is a class which checks that [a] is not syntactically equal to
+[λ x, x], i.e. the identity function, and is also not an evar. It is intended
+to be used to rule out trivial unification solutions that can arise with
+[compose]. *)
 Class NotId {A} (a : A) := {}.
+(** We use [Hint Mode] to rule out evars. *)
 Global Hint Mode NotId - ! : typeclass_instances.
-
+(** We use a syntactic pattern match to rule out [λ x, x]. *)
 Global Hint Extern 1000 (NotId ?x) =>
   lazymatch x with
-  | (fun x => x) => fail
+  | (λ x, x) => fail
   | _ => constructor
   end : typeclass_instances.
 
 Global Instance id_inj {A} : Inj (=) (=) (@id A).
 Proof. intros ??; auto. Qed.
 Global Instance compose_inj {A B C} R1 R2 R3 (f : A → B) (g : B → C) :
-  NotId f -> NotId g -> Inj R1 R2 f → Inj R2 R3 g → Inj R1 R3 (g ∘ f).
+  NotId f → NotId g → Inj R1 R2 f → Inj R2 R3 g → Inj R1 R3 (g ∘ f).
 Proof. red; intuition. Qed.
 
 Global Instance id_surj {A} : Surj (=) (@id A).
 Proof. intros y; exists y; reflexivity. Qed.
 Global Instance compose_surj {A B C} R (f : A → B) (g : B → C) :
-  NotId f -> NotId g -> Surj (=) f → Surj R g → Surj R (g ∘ f).
+  NotId f → NotId g → Surj (=) f → Surj R g → Surj R (g ∘ f).
 Proof.
   intros ???? x. unfold compose. destruct (surj g x) as [y ?].
   destruct (surj f y) as [z ?]. exists z. congruence.
