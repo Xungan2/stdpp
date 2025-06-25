@@ -633,10 +633,18 @@ Global Instance const_proper `{R1 : relation A, R2 : relation B} (x : B) :
   Reflexive R2 → Proper (R1 ==> R2) (λ _, x).
 Proof. intros ? y1 y2; reflexivity. Qed.
 
-(** [NotId A a] is a class which checks that [a] is not syntactically equal to
+(** [NotId a] is a class which checks that [a] is not syntactically equal to
 [λ x, x], i.e. the identity function, and is also not an evar. It is intended
 to be used to rule out trivial unification solutions that can arise with
-[compose]. *)
+[compose].
+
+Specifically, every piece of proof automation that unifies [compose ?g ?h] with
+any term [f] with the expectation of making progress by dividing [f] into
+non-trivial pieces must guard against solutions of the form
+- [g := λ x, x] and [h := f], or
+- [h := λ x, x] and [g := f].
+Hints keyed on [compose ?g ?h] can demand instances of [NotId ?g] and [NotId ?h]
+to guard against these trivial solutions. *)
 Class NotId {A} (a : A) := {}.
 (** We use [Hint Mode] to rule out evars. *)
 Global Hint Mode NotId - ! : typeclass_instances.
