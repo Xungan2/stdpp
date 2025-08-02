@@ -1,5 +1,4 @@
 (** This file is maintained by Michael Sammler. *)
-From Coq Require Znumtheory.
 From stdpp Require Export numbers.
 From stdpp Require Import countable finite.
 From stdpp Require Import options.
@@ -212,8 +211,7 @@ Lemma bv_wrap_bv_wrap n1 n2 bv :
   (n1 ≤ n2)%N →
   bv_wrap n1 (bv_wrap n2 bv) = bv_wrap n1 bv.
 Proof.
-  intros ?. unfold bv_wrap.
-  rewrite <-Znumtheory.Zmod_div_mod; [done| apply bv_modulus_pos.. |].
+  intros ?. unfold bv_wrap. apply Z.mod_mod_divide.
   unfold bv_modulus. eexists (2 ^ (Z.of_N n2 - Z.of_N n1)).
   rewrite <-Z.pow_add_r by lia. f_equal. lia.
 Qed.
