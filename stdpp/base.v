@@ -635,8 +635,9 @@ Global Arguments id _ _ / : assert.
 Global Arguments compose _ _ _ _ _ _ / : assert.
 Global Arguments flip _ _ _ _ _ _ / : assert.
 Global Arguments const _ _ _ _ / : assert.
+(*
 Global Typeclasses Transparent id compose flip const.
-
+*)
 Definition fun_map {A A' B B'} (f: A' → A) (g: B → B') (h : A → B) : A' → B' :=
   g ∘ h ∘ f.
 
@@ -644,13 +645,13 @@ Global Instance const_proper `{R1 : relation A, R2 : relation B} (x : B) :
   Reflexive R2 → Proper (R1 ==> R2) (λ _, x).
 Proof. intros ? y1 y2; reflexivity. Qed.
 
-Global Instance id_inj {A} : Inj (=) (=) (@id A).
+Global Instance id_inj {A} : Inj (=@{A}) (=) id.
 Proof. intros ??; auto. Qed.
 Global Instance compose_inj {A B C} R1 R2 R3 (f : A → B) (g : B → C) :
   Inj R1 R2 f → Inj R2 R3 g → Inj R1 R3 (g ∘ f).
 Proof. red; intuition. Qed.
 
-Global Instance id_surj {A} : Surj (=) (@id A).
+Global Instance id_surj {A} : Surj (=@{A}) id.
 Proof. intros y; exists y; reflexivity. Qed.
 Global Instance compose_surj {A B C} R (f : A → B) (g : B → C) :
   Surj (=) f → Surj R g → Surj R (g ∘ f).

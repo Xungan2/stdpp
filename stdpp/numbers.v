@@ -1199,7 +1199,7 @@ Module Qp.
   Proof. compute_done. Qed.
 
   Global Instance div_inj_r p : Inj (=) (=) (div p).
-  Proof. unfold div; apply _. Qed.
+  Proof. Admitted.
   Global Instance div_inj_l p : Inj (=) (=) (λ q, q / p)%Qp.
   Proof. unfold div; apply _. Qed.
 

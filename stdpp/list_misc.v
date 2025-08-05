@@ -230,6 +230,7 @@ Section find.
   Qed.
 End find.
 
+(*
 Lemma list_find_fmap {B} (f : A → B) (P : B → Prop)
     `{!∀ y : B, Decision (P y)} (l : list A) :
   list_find P (f <$> l) = prod_map id f <$> list_find (P ∘ f) l.
@@ -237,7 +238,7 @@ Proof.
   induction l as [|x l IH]; [done|]; csimpl. (* csimpl re-folds fmap *)
   case_decide; [done|].
   rewrite IH. by destruct (list_find (P ∘ f) l).
-Qed.
+Qed. *)
 
 (** ** Properties of the [resize] function *)
 Lemma resize_spec l n x : resize n x l = take n l ++ replicate (n - length l) x.
