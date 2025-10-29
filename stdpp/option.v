@@ -117,6 +117,92 @@ Section Forall2.
   Qed.
 End Forall2.
 
+Lemma option_Forall2_option_relation {A B} (R : A → B → Prop) mx my :
+  option_Forall2 R mx my ↔ option_relation R (λ _, False) (λ _, False) mx my.
+Proof.
+  split.
+  - inversion 1; subst; done.
+  - destruct mx as [x |]; destruct my as [y |];
+      simpl; try done; intros H; by constructor.
+Qed.
+Lemma option_Forall2_iff {A B} (R1 R2 : A → B → Prop) mx my :
+  (∀ x y, mx = Some x → my = Some y → R1 x y ↔ R2 x y) →
+  option_Forall2 R1 mx my ↔ option_Forall2 R2 mx my.
+Proof.
+  intros Hiff.
+  rewrite !option_Forall2_option_relation.
+  destruct mx as [x |]; destruct my as [y |]; simpl; eauto.
+Qed.
+Lemma option_Forall2_flip {A B} (R : A → B → Prop) mx my :
+  option_Forall2 R mx my ↔ option_Forall2 (flip R) my mx.
+Proof.
+  rewrite !option_Forall2_option_relation.
+  destruct mx as [x |]; destruct my as [y |]; done.
+Qed.
+Lemma option_Forall2_diag {A} (R : relation A) (mx : option A) :
+  option_Forall2 R mx mx ↔ from_option (λ x, R x x) True mx.
+Proof.
+  rewrite option_Forall2_option_relation.
+  destruct mx as [x |]; done.
+Qed.
+
+Section option_Forall2_morphism.
+  Context {A B : Type}.
+  Implicit Types x : A.
+  Implicit Types y : B.
+  Implicit Types mx : option A.
+  Implicit Types my : option B.
+  Implicit Types R : A → B → Prop.
+
+  Lemma option_Forall2_impl_strong R1 R2 mx my :
+    option_Forall2 (λ x y, R1 x y → R2 x y) mx my →
+    option_Forall2 R1 mx my →
+    option_Forall2 R2 mx my.
+  Proof.
+    rewrite !option_Forall2_option_relation.
+    destruct mx; destruct my; done.
+  Qed.
+  Lemma option_Forall2_impl_strong' R1 R2 mx my :
+    option_Forall2 R1 mx my →
+    option_Forall2 R2 mx my →
+    option_Forall2 (λ x y, R1 x y → R2 x y) mx my.
+  Proof.
+    rewrite !option_Forall2_option_relation.
+    destruct mx; destruct my; simpl; done.
+  Qed.
+  Lemma option_Forall2_impl R1 R2 mx my :
+    (∀ x y, R1 x y → R2 x y) →
+    option_Forall2 R1 mx my →
+    option_Forall2 R2 mx my.
+  Proof.
+    rewrite !option_Forall2_option_relation.
+    destruct mx; destruct my; simpl; auto.
+  Qed.
+
+  Lemma option_Forall2_iff_strong R1 R2 mx my :
+    option_Forall2 (λ x y, R1 x y ↔ R2 x y) mx my
+    → (option_Forall2 R1 mx my ↔ option_Forall2 R2 mx my).
+  Proof.
+    rewrite !option_Forall2_option_relation.
+    destruct mx; destruct my; done.
+  Qed.
+  Lemma option_Forall2_iff_impl R1 R2 mx my :
+    (∀ x y, R1 x y ↔ R2 x y) →
+    (option_Forall2 R1 mx my ↔ option_Forall2 R2 mx my).
+  Proof.
+    rewrite !option_Forall2_option_relation.
+    destruct mx; destruct my; simpl; done.
+  Qed.
+
+  Lemma option_Forall2_conj_strong R1 R2 mx my :
+    option_Forall2 (λ x y, R1 x y ∧ R2 x y) mx my
+    ↔ (option_Forall2 R1 mx my ∧ option_Forall2 R2 mx my).
+  Proof.
+    rewrite !option_Forall2_option_relation.
+    destruct mx; destruct my; simpl; intuition.
+  Qed.
+End option_Forall2_morphism.
+
 (** Setoids *)
 Global Instance option_equiv `{Equiv A} : Equiv (option A) := option_Forall2 (≡).
 
@@ -149,6 +235,16 @@ Section setoids.
     Proper (((≡@{A}) ==> R) ==> R ==> (≡) ==> R) from_option.
   Proof. destruct 3; simpl; auto. Qed.
 End setoids.
+
+Global Instance option_Forall2_proper (A B : Type) :
+  Proper
+    (pointwise_relation A (pointwise_relation B iff) ==> eq ==> eq ==> iff)
+    (option_Forall2 (A:=A) (B:=B)).
+Proof.
+  intros R1 R2 HR mx ? <- my ? <-.
+  apply option_Forall2_iff.
+  by setoid_rewrite HR.
+Qed.
 
 Global Typeclasses Opaque option_equiv.
 
@@ -223,6 +319,22 @@ Proof. intros; destruct mx; f_equal/=; auto. Qed.
 Lemma option_fmap_equiv_ext {A} `{Equiv B} (f g : A → B) (mx : option A) :
   (∀ x, f x ≡ g x) → f <$> mx ≡ g <$> mx.
 Proof. destruct mx; constructor; auto. Qed.
+
+Lemma option_Forall2_fmap_1 {A B C} (R : B → C → Prop)
+    (f : A → B) (mx : option A) (my : option C) :
+  option_Forall2 R (f <$> mx) my ↔ option_Forall2 (R ∘ f) mx my.
+Proof.
+  rewrite !option_Forall2_option_relation.
+  destruct mx as [x |]; destruct my as [y |]; done.
+Qed.
+Lemma option_Forall2_fmap_2 {A B C} (R : A → C → Prop)
+    (f : B → C) (mx : option A) (my : option B) :
+  option_Forall2 R mx (f <$> my) ↔ option_Forall2 (λ x, R x ∘ f) mx my.
+Proof. by rewrite !(option_Forall2_flip (A:=A)), option_Forall2_fmap_1. Qed.
+Lemma option_Forall2_fmap {A B C D} (R : C → D → Prop) (f : A → C) (g : B → D) mx my :
+  option_Forall2 R (f <$> mx) (g <$> my)
+  ↔ option_Forall2 (λ x y, R (f x) (g y)) mx my.
+Proof. by rewrite option_Forall2_fmap_1, option_Forall2_fmap_2. Qed.
 
 Lemma option_fmap_bind {A B C} (f : A → B) (g : B → option C) mx :
   (f <$> mx) ≫= g = mx ≫= g ∘ f.
