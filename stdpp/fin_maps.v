@@ -1890,6 +1890,25 @@ Section map_Forall.
   Qed.
 End map_Forall.
 
+(** Morphism Properties of the [map_Forall] predicate.
+
+    NOTE: We declare a new section so the predicate [P] is not
+    fixed and previous lemmas may be invoked. *)
+Section map_Forall_as_morphism.
+  Context {A : Type}.
+  Implicit Types P : K → A → Prop.
+  Implicit Types m : M A.
+
+  Lemma map_Forall_impl_strong P1 P2 m :
+    map_Forall (λ i x, P1 i x → P2 i x) m →
+    map_Forall P1 m →
+    map_Forall P2 m.
+  Proof.
+    intros HPQm HPm. apply map_Forall_lookup_2. intros i x Hixm.
+    apply map_Forall_lookup_1 with (2:=Hixm) in HPQm, HPm. auto.
+  Qed.
+End map_Forall_as_morphism.
+
 (** ** Properties of the [map_Exists] predicate *)
 Section map_Exists.
   Context {A} (P : K → A → Prop).
@@ -2563,6 +2582,31 @@ Section map_Forall2.
     map_Forall2 R' m1 m2.
   Proof. intros Hm ? i. destruct (Hm i); constructor; eauto. Qed.
 
+  Lemma map_Forall2_impl_strong_l (Q : K → A → B → Prop)
+      (m1 : M A) (m2 : M B) :
+    map_Forall (λ i x1, ∀ x2, R i x1 x2 → Q i x1 x2) m1 →
+    map_Forall2 R m1 m2 →
+    map_Forall2 Q m1 m2.
+  Proof.
+    intros HRQm1 HRm i. unfold map_Forall2 in *.
+    specialize HRm with i.
+    inversion HRm as [x1 x2 HRx Hmxi1 Hmxi2 | Hmxi1 Hmxi2]; constructor.
+    symmetry in Hmxi1, Hmxi2. unfold map_Forall in HRQm1.
+    by specialize HRQm1 with (1:=Hmxi1) (2:=HRx).
+  Qed.
+  Lemma map_Forall2_impl_strong_r (Q : K → A → B → Prop)
+      (m1 : M A) (m2 : M B) :
+    map_Forall (λ i x2, ∀ x1, R i x1 x2 → Q i x1 x2) m2 →
+    map_Forall2 R m1 m2 →
+    map_Forall2 Q m1 m2.
+  Proof.
+    intros HRQm2 HRm i. unfold map_Forall2 in *.
+    specialize HRm with i.
+    inversion HRm as [x1 x2 HRx Hmxi1 Hmxi2 | Hmxi1 Hmxi2]; constructor.
+    symmetry in Hmxi1, Hmxi2. unfold map_Forall in HRQm2.
+    by specialize HRQm2 with (1:=Hmxi2) (2:=HRx).
+  Qed.
+
   Lemma map_Forall2_empty : map_Forall2 R (∅ : M A) ∅.
   Proof. intros i. rewrite !lookup_empty. constructor. Qed.
   Lemma map_Forall2_empty_inv_l (m2 : M B) : map_Forall2 R ∅ m2 → m2 = ∅.
@@ -2630,6 +2674,26 @@ Section map_Forall2.
     rewrite <-!insert_empty, map_Forall2_insert by (by rewrite lookup_empty).
     naive_solver eauto using map_Forall2_empty.
   Qed.
+
+  Lemma map_Forall2_lookup_1
+      (m1 : M A) (m2 : M B) (i : K) (x1 : A) (x2 : B) :
+    map_Forall2 R m1 m2 →
+    m1 !! i = Some x1 →
+    m2 !! i = Some x2 →
+    R i x1 x2.
+  Proof.
+    unfold map_Forall2 in *. intros Hm Hm1 Hm2.
+    specialize Hm with (i:=i). rewrite Hm1, Hm2 in Hm.
+    by inversion Hm.
+  Qed.
+  Lemma map_Forall2_lookup_2 (m1 : M A) (m2 : M B) :
+    (∀ i, option_Forall2 (R i) (m1 !! i) (m2 !! i)) →
+    map_Forall2 R m1 m2.
+  Proof. done. Qed.
+  Lemma map_Forall2_lookup (m1 : M A) (m2 : M B) :
+    map_Forall2 R m1 m2
+    ↔ ∀ i, option_Forall2 (R i) (m1 !! i) (m2 !! i).
+  Proof. done. Qed.
 End map_Forall2.
 
 Lemma map_Forall2_flip {A B} (R : K → A → B → Prop) (m1 : M A) m2 :
