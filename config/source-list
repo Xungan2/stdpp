@@ -4,6 +4,7 @@ stdpp/options.v
 stdpp/base.v
 stdpp/tactics.v
 stdpp/option.v
+stdpp/result.v
 stdpp/fin_map_dom.v
 stdpp/boolset.v
 stdpp/fin_maps.v
