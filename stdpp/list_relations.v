@@ -305,7 +305,7 @@ Proof.
   split.
   - intros Hl; split; [by apply Permutation_length|].
     induction Hl as [|x l1 l2 _ [f [??]]|x y l|l1 l2 l3 _ [f [? Hf]] _ [g [? Hg]]].
-    + exists id; split; [apply _|done].
+    + exists id; split; [|done]. apply id_inj.
     + exists (λ i, match i with 0 => 0 | S i => S (f i) end); split.
       * by intros [|i] [|j] ?; simplify_eq/=.
       * intros [|i]; simpl; auto.
